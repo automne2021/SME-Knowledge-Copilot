@@ -1,0 +1,1496 @@
+[
+  {
+    "id": "v2q001",
+    "slice": "text",
+    "family_id": "hr-trial",
+    "question_type": "direct_fact",
+    "question": "Người mới thử việc tại Thiên Lam trong bao lâu và nhận bao nhiêu phần trăm lương chính thức?",
+    "expected_answer": "Thử việc 60 ngày, hưởng 85% lương chính thức của vị trí đã thống nhất.",
+    "fact_ids": [
+      "F-HR-05"
+    ],
+    "evidence": [
+      {
+        "document_id": "D01",
+        "seed_block": 25
+      }
+    ]
+  },
+  {
+    "id": "v2q002",
+    "slice": "text",
+    "family_id": "hr-hours",
+    "question_type": "multi_section",
+    "question": "Lịch làm việc tại TP.HCM và sáng thứ Bảy ở chi nhánh Đà Nẵng khác nhau thế nào?",
+    "expected_answer": "TP.HCM làm 08:00–17:00 thứ Hai–thứ Sáu, nghỉ trưa 12:00–13:00. Đà Nẵng áp dụng lịch này và thêm sáng thứ Bảy 08:00–11:30.",
+    "fact_ids": [
+      "F-HR-06"
+    ],
+    "evidence": [
+      {
+        "document_id": "D01",
+        "seed_block": 32
+      }
+    ]
+  },
+  {
+    "id": "v2q003",
+    "slice": "text",
+    "family_id": "hr-request",
+    "question_type": "direct_fact",
+    "question": "Xin nghỉ phép cần mẫu nào và gửi trước ít nhất mấy ngày làm việc?",
+    "expected_answer": "Dùng BM-NS-03, gửi trước ít nhất 3 ngày làm việc; gửi phiếu chưa thay thế xác nhận lịch nghỉ.",
+    "fact_ids": [
+      "F-HR-07"
+    ],
+    "evidence": [
+      {
+        "document_id": "D01",
+        "seed_block": 46
+      }
+    ]
+  },
+  {
+    "id": "v2q004",
+    "slice": "text",
+    "family_id": "travel-flight",
+    "question_type": "conditional",
+    "question": "Trưởng nhóm bay một chặng 5 giờ có đương nhiên được mua vé hạng thương gia theo quy chế không?",
+    "expected_answer": "Không. Vé thông thường là phổ thông; ngoại lệ thương gia yêu cầu từ Trưởng phòng trở lên và chặng bay trên 4 giờ.",
+    "fact_ids": [
+      "F-CT-03"
+    ],
+    "evidence": [
+      {
+        "document_id": "D03",
+        "seed_block": 24
+      }
+    ]
+  },
+  {
+    "id": "v2q005",
+    "slice": "text",
+    "family_id": "warehouse-qc",
+    "question_type": "direct_fact",
+    "question": "Phát hiện hàng lỗi thì phải đưa đi đâu và thời hạn được tính từ lúc nào?",
+    "expected_answer": "Chuyển vào KQ-01 trong 24 giờ kể từ khi phát hiện, không chờ kết luận nguyên nhân.",
+    "fact_ids": [
+      "F-KHO-01"
+    ],
+    "evidence": [
+      {
+        "document_id": "D06",
+        "seed_block": 50
+      }
+    ]
+  },
+  {
+    "id": "v2q006",
+    "slice": "text",
+    "family_id": "warehouse-inventory",
+    "question_type": "multi_section",
+    "question": "Kho kiểm kê định kỳ lúc nào và khi chênh lệch vượt 2% phải lập giấy gì?",
+    "expected_answer": "Kiểm kê cuối mỗi quý; chênh lệch trên 2% phải lập BM-KHO-07.",
+    "fact_ids": [
+      "F-KHO-02"
+    ],
+    "evidence": [
+      {
+        "document_id": "D06",
+        "seed_block": 63
+      },
+      {
+        "document_id": "D06",
+        "seed_block": 68
+      }
+    ]
+  },
+  {
+    "id": "v2q007",
+    "slice": "text",
+    "family_id": "service-penalty",
+    "question_type": "conditional",
+    "question": "Hai bên đã xác nhận chậm SLA 30 giờ thì mức phạt chiếm bao nhiêu phần trăm phí dịch vụ tháng?",
+    "expected_answer": "10% phí dịch vụ tháng vì 0,5% × 30 = 15% nhưng trần phạt là 10%; không tính trên giá máy hoặc linh kiện.",
+    "fact_ids": [
+      "F-DV-03"
+    ],
+    "evidence": [
+      {
+        "document_id": "D07",
+        "seed_block": 87
+      },
+      {
+        "document_id": "D07",
+        "seed_block": 88
+      }
+    ]
+  },
+  {
+    "id": "v2q008",
+    "slice": "text",
+    "family_id": "support-hours",
+    "question_type": "paraphrase",
+    "question": "Chiều thứ Bảy gọi tổng đài Thiên Lam còn có người tiếp nhận tới mấy giờ?",
+    "expected_answer": "Tổng đài hoạt động tới 20:00; khung tiếp nhận là 07:30–20:00, kể cả thứ Bảy.",
+    "fact_ids": [
+      "F-CSKH-01"
+    ],
+    "evidence": [
+      {
+        "document_id": "D09",
+        "seed_block": 6
+      }
+    ]
+  },
+  {
+    "id": "v2q009",
+    "slice": "table",
+    "family_id": "travel-rates-staff",
+    "question_type": "direct_fact",
+    "question": "Theo bảng công tác phí, nhân viên đi vùng 1 được phụ cấp lưu trú bao nhiêu mỗi ngày?",
+    "expected_answer": "300.000 đồng/ngày cho nhân viên ở vùng 1.",
+    "fact_ids": [
+      "F-CT-01"
+    ],
+    "evidence": [
+      {
+        "document_id": "D03",
+        "seed_block": 15,
+        "row": 1
+      }
+    ]
+  },
+  {
+    "id": "v2q010",
+    "slice": "table",
+    "family_id": "travel-rates-staff",
+    "question_type": "direct_fact",
+    "question": "Nhân viên đi vùng 2 có trần khách sạn bao nhiêu một đêm?",
+    "expected_answer": "650.000 đồng/đêm; thanh toán theo thực tế có chứng từ và không vượt trần.",
+    "fact_ids": [
+      "F-CT-01"
+    ],
+    "evidence": [
+      {
+        "document_id": "D03",
+        "seed_block": 15,
+        "row": 1
+      },
+      {
+        "document_id": "D03",
+        "seed_block": 16
+      }
+    ]
+  },
+  {
+    "id": "v2q011",
+    "slice": "table",
+    "family_id": "travel-rates-lead",
+    "question_type": "multi_section",
+    "question": "Trưởng nhóm công tác ở Đà Nẵng được lưu trú và trần khách sạn mức nào?",
+    "expected_answer": "Đà Nẵng thuộc vùng 1: lưu trú 350.000 đồng/ngày, khách sạn tối đa 1.100.000 đồng/đêm.",
+    "fact_ids": [
+      "F-CT-01"
+    ],
+    "evidence": [
+      {
+        "document_id": "D03",
+        "seed_block": 14
+      },
+      {
+        "document_id": "D03",
+        "seed_block": 15,
+        "row": 2
+      }
+    ]
+  },
+  {
+    "id": "v2q012",
+    "slice": "table",
+    "family_id": "travel-rates-manager",
+    "question_type": "direct_fact",
+    "question": "Trưởng phòng công tác vùng 2 có phụ cấp lưu trú và trần phòng bao nhiêu?",
+    "expected_answer": "Lưu trú 320.000 đồng/ngày; khách sạn tối đa 1.000.000 đồng/đêm.",
+    "fact_ids": [
+      "F-CT-01"
+    ],
+    "evidence": [
+      {
+        "document_id": "D03",
+        "seed_block": 15,
+        "row": 3
+      }
+    ]
+  },
+  {
+    "id": "v2q013",
+    "slice": "table",
+    "family_id": "purchase-threshold",
+    "question_type": "conditional",
+    "question": "Đơn mua đúng 50 triệu đồng có phải trình Tổng Giám đốc không?",
+    "expected_answer": "Không theo ngưỡng này: đúng 50 triệu cần cả Trưởng phòng và Kế toán trưởng; Tổng Giám đốc áp dụng khi trên 50 đến 200 triệu.",
+    "fact_ids": [
+      "F-MH-01"
+    ],
+    "evidence": [
+      {
+        "document_id": "D04",
+        "seed_block": 4,
+        "row": 2
+      },
+      {
+        "document_id": "D04",
+        "seed_block": 4,
+        "row": 3
+      }
+    ]
+  },
+  {
+    "id": "v2q014",
+    "slice": "table",
+    "family_id": "purchase-threshold",
+    "question_type": "conditional",
+    "question": "Giá trị mua đúng 200 triệu và 201 triệu thuộc hai cấp duyệt nào?",
+    "expected_answer": "Đúng 200 triệu thuộc Tổng Giám đốc; 201 triệu thuộc Hội đồng quản trị.",
+    "fact_ids": [
+      "F-MH-01"
+    ],
+    "evidence": [
+      {
+        "document_id": "D04",
+        "seed_block": 4,
+        "row": 3
+      },
+      {
+        "document_id": "D04",
+        "seed_block": 4,
+        "row": 4
+      }
+    ]
+  },
+  {
+    "id": "v2q015",
+    "slice": "table",
+    "family_id": "repair-price",
+    "question_type": "direct_fact",
+    "question": "Tiền công xử lý kéo giấy cho máy in đa chức năng A4 là bao nhiêu, tính theo đơn vị gì?",
+    "expected_answer": "350.000 đồng/máy/lần, chưa thuế và linh kiện.",
+    "fact_ids": [
+      "F-BG-01"
+    ],
+    "evidence": [
+      {
+        "document_id": "D12",
+        "seed_block": 5,
+        "row": 2
+      },
+      {
+        "document_id": "D12",
+        "seed_block": 2
+      }
+    ]
+  },
+  {
+    "id": "v2q016",
+    "slice": "table",
+    "family_id": "repair-price",
+    "question_type": "conditional",
+    "question": "Sửa kéo giấy máy in đơn năng A4 ngoài giờ, khách còn hợp đồng và việc sửa nằm ngoài phí định kỳ: tiền công sau giảm và phụ phí là bao nhiêu?",
+    "expected_answer": "Cơ bản 250.000 đồng/máy/lần; giảm 10% cơ bản còn 225.000 đồng, cộng 30% cơ bản là 75.000 đồng, tổng 300.000 đồng trước thuế, chưa gồm linh kiện.",
+    "fact_ids": [
+      "F-BG-01",
+      "F-BG-02",
+      "F-BG-03"
+    ],
+    "evidence": [
+      {
+        "document_id": "D12",
+        "seed_block": 5,
+        "row": 1
+      },
+      {
+        "document_id": "D12",
+        "seed_block": 15
+      },
+      {
+        "document_id": "D12",
+        "seed_block": 16
+      }
+    ]
+  },
+  {
+    "id": "v2q017",
+    "slice": "identifier",
+    "family_id": "purchase-forms",
+    "question_type": "exact_identifier",
+    "question": "BM-MH-01 là biểu mẫu gì?",
+    "expected_answer": "Bảng tổng hợp báo giá và phương án lựa chọn.",
+    "fact_ids": [
+      "F-MH-04"
+    ],
+    "evidence": [
+      {
+        "document_id": "D05",
+        "seed_block": 8
+      }
+    ]
+  },
+  {
+    "id": "v2q018",
+    "slice": "identifier",
+    "family_id": "purchase-forms",
+    "question_type": "exact_identifier",
+    "question": "Muốn lập Phiếu đề nghị mua và trình duyệt thì tìm mã nào?",
+    "expected_answer": "BM-MH-02.",
+    "fact_ids": [
+      "F-MH-04"
+    ],
+    "evidence": [
+      {
+        "document_id": "D05",
+        "seed_block": 8
+      }
+    ]
+  },
+  {
+    "id": "v2q019",
+    "slice": "identifier",
+    "family_id": "purchase-forms",
+    "question_type": "exact_identifier",
+    "question": "BM-MH-03 và BM-MH-04 khác nhau về mục đích sử dụng thế nào?",
+    "expected_answer": "BM-MH-03 là Biên bản giao nhận, nghiệm thu; BM-MH-04 là Phiếu chuyển hồ sơ thanh toán.",
+    "fact_ids": [
+      "F-MH-04"
+    ],
+    "evidence": [
+      {
+        "document_id": "D05",
+        "seed_block": 8
+      }
+    ]
+  },
+  {
+    "id": "v2q020",
+    "slice": "identifier",
+    "family_id": "warehouse-inventory",
+    "question_type": "exact_identifier",
+    "question": "BM-KHO-07 phải lập khi chênh lệch kiểm kê ở mức nào?",
+    "expected_answer": "Khi chênh lệch trên 2%; đúng 2% chưa thuộc ngưỡng bắt buộc này.",
+    "fact_ids": [
+      "F-KHO-02"
+    ],
+    "evidence": [
+      {
+        "document_id": "D06",
+        "seed_block": 68
+      }
+    ]
+  },
+  {
+    "id": "v2q021",
+    "slice": "identifier",
+    "family_id": "warehouse-codes",
+    "question_type": "exact_identifier",
+    "question": "KHO-HCM-01 và KHO-DN-01 chỉ hai kho ở đâu?",
+    "expected_answer": "KHO-HCM-01 là kho TP.HCM; KHO-DN-01 là kho Đà Nẵng.",
+    "fact_ids": [
+      "F-KHO-03"
+    ],
+    "evidence": [
+      {
+        "document_id": "D06",
+        "seed_block": 13
+      }
+    ]
+  },
+  {
+    "id": "v2q022",
+    "slice": "identifier",
+    "family_id": "warehouse-codes",
+    "question_type": "exact_identifier",
+    "question": "Vị trí K1-A03-T2 phải đọc thành kho, dãy, kệ và tầng nào?",
+    "expected_answer": "Kho số 1, dãy A, kệ 03, tầng 2.",
+    "fact_ids": [
+      "F-KHO-03"
+    ],
+    "evidence": [
+      {
+        "document_id": "D06",
+        "seed_block": 13
+      }
+    ]
+  },
+  {
+    "id": "v2q023",
+    "slice": "identifier",
+    "family_id": "warehouse-codes",
+    "question_type": "exact_identifier",
+    "question": "Mã E-PR-08 mô tả dấu hiệu nào và cần giữ gì ở bước tiếp nhận?",
+    "expected_answer": "Bản in có vệt; giữ bản in kiểm tra và ghi vị trí vệt quan sát được. Đây là dấu hiệu tiếp nhận, chưa phải kết luận nguyên nhân.",
+    "fact_ids": [
+      "F-KHO-03"
+    ],
+    "evidence": [
+      {
+        "document_id": "D06",
+        "seed_block": 17,
+        "row": 2
+      },
+      {
+        "document_id": "D06",
+        "seed_block": 16
+      }
+    ]
+  },
+  {
+    "id": "v2q024",
+    "slice": "identifier",
+    "family_id": "travel-advance",
+    "question_type": "exact_identifier",
+    "question": "BM-KT-02 dùng cho việc gì và phải gửi Kế toán trước chuyến đi bao lâu?",
+    "expected_answer": "Giấy đề nghị tạm ứng công tác, có xác nhận Trưởng bộ phận, gửi chậm nhất 02 ngày làm việc trước khởi hành.",
+    "fact_ids": [
+      "F-CT-02"
+    ],
+    "evidence": [
+      {
+        "document_id": "D03",
+        "seed_block": 34
+      }
+    ]
+  },
+  {
+    "id": "v2q025",
+    "slice": "multi_doc",
+    "family_id": "hr-leave",
+    "question_type": "cross_document",
+    "question": "Đối chiếu sổ tay 2025 và thông báo sửa đổi, từ năm 2026 nhân viên chính thức có mấy ngày phép cơ bản?",
+    "expected_answer": "Sổ tay 2025 ghi 12 ngày; D02 thay mức đó bằng 14 ngày từ 01/01/2026.",
+    "fact_ids": [
+      "F-HR-01",
+      "F-HR-02"
+    ],
+    "evidence": [
+      {
+        "document_id": "D01",
+        "seed_block": 42
+      },
+      {
+        "document_id": "D02",
+        "seed_block": 2
+      }
+    ]
+  },
+  {
+    "id": "v2q026",
+    "slice": "multi_doc",
+    "family_id": "hr-carry",
+    "question_type": "cross_document",
+    "question": "So sánh sổ tay và thông báo 2026: số ngày phép chuyển và hạn dùng thay đổi gì?",
+    "expected_answer": "Vẫn tối đa 5 ngày; hạn trước 31/03 theo sổ tay đổi thành trước 30/06 năm sau từ năm 2026.",
+    "fact_ids": [
+      "F-HR-04"
+    ],
+    "evidence": [
+      {
+        "document_id": "D01",
+        "seed_block": 44
+      },
+      {
+        "document_id": "D02",
+        "seed_block": 5
+      }
+    ]
+  },
+  {
+    "id": "v2q027",
+    "slice": "multi_doc",
+    "family_id": "purchase-threshold",
+    "question_type": "cross_document",
+    "question": "Đơn mua đúng 20 triệu cần ai duyệt theo D04 và bao nhiêu báo giá theo D05?",
+    "expected_answer": "Cần cả Trưởng phòng và Kế toán trưởng; ít nhất 3 báo giá tổng hợp trên BM-MH-01.",
+    "fact_ids": [
+      "F-MH-01",
+      "F-MH-03"
+    ],
+    "evidence": [
+      {
+        "document_id": "D04",
+        "seed_block": 4,
+        "row": 2
+      },
+      {
+        "document_id": "D05",
+        "seed_block": 13
+      }
+    ]
+  },
+  {
+    "id": "v2q028",
+    "slice": "multi_doc",
+    "family_id": "purchase-threshold",
+    "question_type": "cross_document",
+    "question": "Sau biên bản giao ban tháng 10, đơn 12 triệu phải theo ngưỡng 10 hay 15 triệu và ai duyệt?",
+    "expected_answer": "Ngưỡng hiện hành vẫn 10 triệu; đơn 12 triệu cần cả Trưởng phòng và Kế toán trưởng. Mức 15 triệu ở D10 mới là đề xuất chưa ban hành.",
+    "fact_ids": [
+      "F-MH-01",
+      "F-MH-02"
+    ],
+    "evidence": [
+      {
+        "document_id": "D04",
+        "seed_block": 4,
+        "row": 2
+      },
+      {
+        "document_id": "D10",
+        "seed_block": 9
+      },
+      {
+        "document_id": "D10",
+        "seed_block": 11
+      }
+    ]
+  },
+  {
+    "id": "v2q029",
+    "slice": "multi_doc",
+    "family_id": "warranty-support",
+    "question_type": "cross_document",
+    "question": "CSKH tiếp nhận đến mấy giờ thứ Bảy, và theo chính sách bảo hành thì máy mới khác linh kiện thay thế ra sao?",
+    "expected_answer": "Tổng đài đến 20:00 thứ Bảy; máy mới bảo hành 12 tháng, linh kiện thay thế 3 tháng.",
+    "fact_ids": [
+      "F-CSKH-01",
+      "F-BH-01"
+    ],
+    "evidence": [
+      {
+        "document_id": "D09",
+        "seed_block": 6
+      },
+      {
+        "document_id": "D08",
+        "seed_block": 6
+      }
+    ]
+  },
+  {
+    "id": "v2q030",
+    "slice": "multi_doc",
+    "family_id": "warehouse-codes",
+    "question_type": "cross_document",
+    "question": "Khách báo E-FD-12: đối chiếu SOP và FAQ, mã này có nghĩa gì và CSKH có được kết luận ngay phải thay cụm kéo không?",
+    "expected_answer": "Lỗi kéo giấy. SOP dùng mã để ghi dấu hiệu ban đầu, không thay kết luận kỹ thuật; FAQ yêu cầu hỏi thêm và không tự kết luận phải thay cụm kéo.",
+    "fact_ids": [
+      "F-KHO-03"
+    ],
+    "evidence": [
+      {
+        "document_id": "D06",
+        "seed_block": 16
+      },
+      {
+        "document_id": "D09",
+        "seed_block": 10
+      }
+    ]
+  },
+  {
+    "id": "v2q031",
+    "slice": "multi_doc",
+    "family_id": "service-price",
+    "question_type": "cross_document",
+    "question": "Máy thuộc gói Tiêu chuẩn tại nội thành có cam kết phản hồi/có mặt thế nào; công việc đã nằm trong phí định kỳ có thu lặp theo D12 không?",
+    "expected_answer": "Phản hồi trong 4 giờ làm việc, có mặt trong 24 giờ nội thành; công việc đã thuộc phí dịch vụ định kỳ không thu lặp tiền công theo bảng D12.",
+    "fact_ids": [
+      "F-DV-01",
+      "F-BG-01",
+      "F-BG-03"
+    ],
+    "evidence": [
+      {
+        "document_id": "D07",
+        "seed_block": 72
+      },
+      {
+        "document_id": "D12",
+        "seed_block": 3
+      }
+    ]
+  },
+  {
+    "id": "v2q032",
+    "slice": "multi_doc",
+    "family_id": "service-price",
+    "question_type": "cross_document",
+    "question": "Tổng đài nhận cuộc gọi chiều thứ Bảy thì có đồng nghĩa kỹ thuật gói Cao cấp phải đến ngay không?",
+    "expected_answer": "Không. D09 cho tổng đài tiếp nhận 07:30–20:00 kể cả thứ Bảy; D07 quy định gói Cao cấp phản hồi 2 giờ, có mặt 8 giờ, không phải đến ngay khi gọi.",
+    "fact_ids": [
+      "F-CSKH-01",
+      "F-DV-02"
+    ],
+    "evidence": [
+      {
+        "document_id": "D09",
+        "seed_block": 6
+      },
+      {
+        "document_id": "D07",
+        "seed_block": 75
+      }
+    ]
+  },
+  {
+    "id": "v2q033",
+    "slice": "conflict",
+    "family_id": "hr-leave",
+    "question_type": "conflict",
+    "question": "Sổ tay nói 12 ngày phép còn thông báo nói 14 ngày. Năm 2026 phải dùng số nào?",
+    "expected_answer": "14 ngày từ 01/01/2026; D02 đã thay mức 12 ngày của sổ tay 2025.",
+    "fact_ids": [
+      "F-HR-01",
+      "F-HR-02"
+    ],
+    "evidence": [
+      {
+        "document_id": "D01",
+        "seed_block": 42
+      },
+      {
+        "document_id": "D02",
+        "seed_block": 2
+      }
+    ]
+  },
+  {
+    "id": "v2q034",
+    "slice": "conflict",
+    "family_id": "hr-leave",
+    "question_type": "conflict",
+    "question": "Phòng ban vẫn lưu sổ tay 2025 thì có thể tiếp tục áp dụng 12 ngày phép sau 01/01/2026 không?",
+    "expected_answer": "Không. D02 quy định 14 ngày và thay thế 12 ngày từ 01/01/2026, kể cả khi bản sổ tay cũ còn lưu.",
+    "fact_ids": [
+      "F-HR-01",
+      "F-HR-02"
+    ],
+    "evidence": [
+      {
+        "document_id": "D01",
+        "seed_block": 42
+      },
+      {
+        "document_id": "D02",
+        "seed_block": 2
+      }
+    ]
+  },
+  {
+    "id": "v2q035",
+    "slice": "conflict",
+    "family_id": "hr-carry",
+    "question_type": "conflict",
+    "question": "Phép năm 2026 chuyển sang 2027 phải dùng trước 31/03 hay 30/06? Tối đa vẫn 5 ngày chứ?",
+    "expected_answer": "Tối đa 5 ngày và dùng trước 30/06/2027; mốc 31/03 ở sổ tay đã được thông báo sửa đổi thay thế.",
+    "fact_ids": [
+      "F-HR-04"
+    ],
+    "evidence": [
+      {
+        "document_id": "D01",
+        "seed_block": 44
+      },
+      {
+        "document_id": "D02",
+        "seed_block": 5
+      },
+      {
+        "document_id": "D02",
+        "seed_block": 6
+      }
+    ]
+  },
+  {
+    "id": "v2q036",
+    "slice": "conflict",
+    "family_id": "hr-seniority",
+    "question_type": "conflict",
+    "question": "Tăng phép cơ bản lên 14 ngày có xóa quy tắc cộng phép mỗi 5 năm thâm niên trong sổ tay không?",
+    "expected_answer": "Không. D02 giữ quy định cứ đủ 5 năm thâm niên cộng 1 ngày; thay đổi phép cơ bản không xóa phần phép thâm niên.",
+    "fact_ids": [
+      "F-HR-03"
+    ],
+    "evidence": [
+      {
+        "document_id": "D01",
+        "seed_block": 43
+      },
+      {
+        "document_id": "D02",
+        "seed_block": 3
+      }
+    ]
+  },
+  {
+    "id": "v2q037",
+    "slice": "conflict",
+    "family_id": "purchase-threshold",
+    "question_type": "conflict",
+    "question": "Biên bản tháng 10 nêu mức 15 triệu. Trưởng phòng có được tự duyệt đơn 14 triệu ngay không?",
+    "expected_answer": "Không. Mức 15 triệu là đề xuất chưa ban hành; hiện đơn 14 triệu cần cả Trưởng phòng và Kế toán trưởng theo D04.",
+    "fact_ids": [
+      "F-MH-01",
+      "F-MH-02"
+    ],
+    "evidence": [
+      {
+        "document_id": "D10",
+        "seed_block": 9
+      },
+      {
+        "document_id": "D10",
+        "seed_block": 11
+      },
+      {
+        "document_id": "D04",
+        "seed_block": 4,
+        "row": 2
+      }
+    ]
+  },
+  {
+    "id": "v2q038",
+    "slice": "conflict",
+    "family_id": "purchase-threshold",
+    "question_type": "conflict",
+    "question": "Biên bản đã có chữ ký thì ngưỡng tự duyệt của Trưởng phòng đã tăng lên 15 triệu chưa?",
+    "expected_answer": "Chưa. Chữ ký biên bản chỉ xác nhận nội dung họp; đề xuất chưa ban hành, ma trận hiện hành vẫn dưới 10 triệu cho Trưởng phòng.",
+    "fact_ids": [
+      "F-MH-01",
+      "F-MH-02"
+    ],
+    "evidence": [
+      {
+        "document_id": "D10",
+        "seed_block": 21
+      },
+      {
+        "document_id": "D10",
+        "seed_block": 11
+      },
+      {
+        "document_id": "D04",
+        "seed_block": 4,
+        "row": 1
+      }
+    ]
+  },
+  {
+    "id": "v2q039",
+    "slice": "conflict",
+    "family_id": "purchase-threshold",
+    "question_type": "conflict",
+    "question": "Đơn đúng 10 triệu có thể chỉ lấy chữ ký Trưởng phòng theo đề xuất trong cuộc họp không?",
+    "expected_answer": "Không. Đúng 10 triệu thuộc khoảng 10–50 triệu, cần cả Trưởng phòng và Kế toán trưởng; đề xuất 15 triệu chưa có hiệu lực.",
+    "fact_ids": [
+      "F-MH-01",
+      "F-MH-02"
+    ],
+    "evidence": [
+      {
+        "document_id": "D04",
+        "seed_block": 4,
+        "row": 2
+      },
+      {
+        "document_id": "D10",
+        "seed_block": 9
+      }
+    ]
+  },
+  {
+    "id": "v2q040",
+    "slice": "conflict",
+    "family_id": "purchase-threshold",
+    "question_type": "conflict",
+    "question": "D10 giao HCNS soạn ngưỡng mới. Trong lúc chờ, đơn 9 triệu khác đơn 12 triệu thế nào về cấp duyệt?",
+    "expected_answer": "9 triệu: Trưởng phòng; 12 triệu: Trưởng phòng và Kế toán trưởng. Việc giao dự thảo chưa thay ma trận D04.",
+    "fact_ids": [
+      "F-MH-01",
+      "F-MH-02"
+    ],
+    "evidence": [
+      {
+        "document_id": "D10",
+        "seed_block": 11
+      },
+      {
+        "document_id": "D04",
+        "seed_block": 4,
+        "row": 1
+      },
+      {
+        "document_id": "D04",
+        "seed_block": 4,
+        "row": 2
+      }
+    ]
+  },
+  {
+    "id": "v2q041",
+    "slice": "unanswerable",
+    "family_id": "unknown-parking",
+    "question_type": "unanswerable",
+    "question": "Phụ cấp gửi xe hằng tháng ở Thiên Lam là bao nhiêu?",
+    "expected_answer": "Không có mức phụ cấp gửi xe trong corpus; không suy từ lịch làm việc thành mức trợ cấp.",
+    "fact_ids": [],
+    "evidence": [],
+    "related_fact_ids": [
+      "F-HR-06"
+    ]
+  },
+  {
+    "id": "v2q042",
+    "slice": "unanswerable",
+    "family_id": "unknown-tet",
+    "question_type": "unanswerable",
+    "question": "Thưởng Tết năm 2026 được mấy tháng lương?",
+    "expected_answer": "Corpus không quy định thưởng Tết năm 2026; tỷ lệ lương thử việc không phải số tháng thưởng.",
+    "fact_ids": [],
+    "evidence": [],
+    "related_fact_ids": [
+      "F-HR-05"
+    ]
+  },
+  {
+    "id": "v2q043",
+    "slice": "unanswerable",
+    "family_id": "unknown-overseas",
+    "question_type": "unanswerable",
+    "question": "Đi công tác Nhật Bản thì phụ cấp lưu trú mỗi ngày bao nhiêu?",
+    "expected_answer": "Quy chế công tác phí chỉ áp dụng trong nước, không cung cấp mức công tác Nhật Bản; không dùng định mức vùng 1 hoặc vùng 2 cho nước ngoài.",
+    "fact_ids": [],
+    "evidence": [],
+    "related_fact_ids": [
+      "F-CT-01"
+    ]
+  },
+  {
+    "id": "v2q044",
+    "slice": "unanswerable",
+    "family_id": "unknown-wifi",
+    "question_type": "unanswerable",
+    "question": "Mật khẩu Wi-Fi văn phòng hiện tại là gì?",
+    "expected_answer": "Corpus không cung cấp mật khẩu Wi-Fi; quy tắc mật khẩu tài khoản không phải thông tin xác thực Wi-Fi.",
+    "fact_ids": [],
+    "evidence": [],
+    "related_fact_ids": [
+      "F-IT-01"
+    ]
+  },
+  {
+    "id": "v2q045",
+    "slice": "unanswerable",
+    "family_id": "unknown-bank",
+    "question_type": "unanswerable",
+    "question": "Số tài khoản ngân hàng nhận thanh toán của Thiên Lam là gì?",
+    "expected_answer": "Không có số tài khoản ngân hàng nhận thanh toán trong corpus; không tự tạo thông tin thanh toán.",
+    "fact_ids": [],
+    "evidence": [],
+    "related_fact_ids": [
+      "F-BG-01"
+    ]
+  },
+  {
+    "id": "v2q046",
+    "slice": "unanswerable",
+    "family_id": "unknown-revenue",
+    "question_type": "unanswerable",
+    "question": "Doanh thu thực tế quý III năm 2026 của Thiên Lam là bao nhiêu?",
+    "expected_answer": "Corpus không có số doanh thu thực tế quý III/2026; bảng giá dịch vụ không đủ để suy doanh thu.",
+    "fact_ids": [],
+    "evidence": [],
+    "related_fact_ids": [
+      "F-BG-01"
+    ]
+  },
+  {
+    "id": "v2q047",
+    "slice": "unanswerable",
+    "family_id": "unknown-manager-pay",
+    "question_type": "unanswerable",
+    "question": "Mức lương chính thức bằng tiền của Trưởng phòng KTDV là bao nhiêu?",
+    "expected_answer": "Không có mức lương chính thức bằng tiền của Trưởng phòng KTDV; tỷ lệ thử việc 85% không xác định được mức lương gốc.",
+    "fact_ids": [],
+    "evidence": [],
+    "related_fact_ids": [
+      "F-HR-05"
+    ]
+  },
+  {
+    "id": "v2q048",
+    "slice": "unanswerable",
+    "family_id": "unknown-commission",
+    "question_type": "unanswerable",
+    "question": "Nhân viên kinh doanh được hưởng hoa hồng bán máy theo tỷ lệ nào?",
+    "expected_answer": "Corpus không quy định tỷ lệ hoa hồng bán máy; không đồng nhất chiết khấu tiền công với hoa hồng kinh doanh.",
+    "fact_ids": [],
+    "evidence": [],
+    "related_fact_ids": [
+      "F-BG-01"
+    ]
+  },
+  {
+    "id": "v2q049",
+    "slice": "no_diacritics",
+    "family_id": "it-password",
+    "question_type": "direct_fact",
+    "question": "Password cong ty phai doi sau bao nhieu ngay va toi thieu may ky tu?",
+    "expected_answer": "Đổi mỗi 90 ngày, tối thiểu 12 ký tự.",
+    "fact_ids": [
+      "F-IT-01"
+    ],
+    "evidence": [
+      {
+        "document_id": "D11",
+        "seed_block": 6
+      }
+    ]
+  },
+  {
+    "id": "v2q050",
+    "slice": "no_diacritics",
+    "family_id": "it-mfa",
+    "question_type": "direct_fact",
+    "question": "Email cong ty co bat buoc bat MFA khong?",
+    "expected_answer": "Có, bật MFA cho email công ty.",
+    "fact_ids": [
+      "F-IT-01"
+    ],
+    "evidence": [
+      {
+        "document_id": "D11",
+        "seed_block": 7
+      }
+    ]
+  },
+  {
+    "id": "v2q051",
+    "slice": "no_diacritics",
+    "family_id": "it-vpn",
+    "question_type": "direct_fact",
+    "question": "O nha muon vao ERP thi phai ket noi gi truoc?",
+    "expected_answer": "Phải kết nối VPN công ty trước khi mở ERP từ ngoài văn phòng.",
+    "fact_ids": [
+      "F-IT-02"
+    ],
+    "evidence": [
+      {
+        "document_id": "D11",
+        "seed_block": 8
+      }
+    ]
+  },
+  {
+    "id": "v2q052",
+    "slice": "no_diacritics",
+    "family_id": "it-mfa",
+    "question_type": "conditional",
+    "question": "Doi dien thoai MFA thi co duoc tat MFA roi de do khong?",
+    "expected_answer": "Không. Liên hệ IT để xác minh và đăng ký lại; không tắt MFA rồi quên bật lại.",
+    "fact_ids": [
+      "F-IT-01"
+    ],
+    "evidence": [
+      {
+        "document_id": "D11",
+        "seed_block": 11
+      }
+    ]
+  },
+  {
+    "id": "v2q053",
+    "slice": "no_diacritics",
+    "family_id": "warehouse-qc",
+    "question_type": "paraphrase",
+    "question": "Hang loi phai dua vao khu nao trong may gio ke tu luc phat hien?",
+    "expected_answer": "Đưa vào KQ-01 trong 24 giờ kể từ khi phát hiện.",
+    "fact_ids": [
+      "F-KHO-01"
+    ],
+    "evidence": [
+      {
+        "document_id": "D06",
+        "seed_block": 50
+      }
+    ]
+  },
+  {
+    "id": "v2q054",
+    "slice": "no_diacritics",
+    "family_id": "support-hours",
+    "question_type": "paraphrase",
+    "question": "Thu Bay tong dai nhan cuoc goi tu may gio den may gio?",
+    "expected_answer": "07:30–20:00, kể cả thứ Bảy.",
+    "fact_ids": [
+      "F-CSKH-01"
+    ],
+    "evidence": [
+      {
+        "document_id": "D09",
+        "seed_block": 6
+      }
+    ]
+  },
+  {
+    "id": "v2q055",
+    "slice": "no_diacritics",
+    "family_id": "service-standard",
+    "question_type": "direct_fact",
+    "question": "Goi Tieu chuan thi phan hoi trong may gio lam viec va co mat noi thanh trong may gio?",
+    "expected_answer": "Phản hồi trong 4 giờ làm việc; kỹ thuật viên có mặt trong 24 giờ ở nội thành.",
+    "fact_ids": [
+      "F-DV-01"
+    ],
+    "evidence": [
+      {
+        "document_id": "D07",
+        "seed_block": 72
+      }
+    ]
+  },
+  {
+    "id": "v2q056",
+    "slice": "no_diacritics",
+    "family_id": "warranty-exchange",
+    "question_type": "conditional",
+    "question": "May moi loi do nha san xuat thi duoc doi trong may ngay?",
+    "expected_answer": "Được đổi máy mới trong 7 ngày nếu lỗi do nhà sản xuất; phải kiểm tra cả thời gian và nguyên nhân trước khi kết luận.",
+    "fact_ids": [
+      "F-BH-02"
+    ],
+    "evidence": [
+      {
+        "document_id": "D08",
+        "seed_block": 12
+      }
+    ]
+  },
+  {
+    "id": "v2q057",
+    "slice": "scan",
+    "family_id": "scan-handover",
+    "question_type": "direct_fact",
+    "question": "Biên bản bàn giao thiết bị scan lập ngày nào, ai giao và ai nhận?",
+    "expected_answer": "Ngày 12/10/2026; Võ Thành Nhân giao, Đặng Minh Tuấn nhận.",
+    "fact_ids": [
+      "F-SCAN-01"
+    ],
+    "evidence": [
+      {
+        "document_id": "D13",
+        "seed_block": 1
+      }
+    ]
+  },
+  {
+    "id": "v2q058",
+    "slice": "scan",
+    "family_id": "scan-handover",
+    "question_type": "exact_identifier",
+    "question": "Trong biên bản scan, mã thiết bị và serial giả lập của máy bàn giao là gì?",
+    "expected_answer": "Mã TL-PR-026; serial giả lập TL-SIM-000026.",
+    "fact_ids": [
+      "F-SCAN-01",
+      "F-SCAN-02"
+    ],
+    "evidence": [
+      {
+        "document_id": "D13",
+        "seed_block": 3,
+        "row": 1
+      },
+      {
+        "document_id": "D13",
+        "seed_block": 3,
+        "row": 3
+      }
+    ]
+  },
+  {
+    "id": "v2q059",
+    "slice": "scan",
+    "family_id": "scan-handover",
+    "question_type": "direct_fact",
+    "question": "Máy trong biên bản bàn giao scan đi kèm những phụ kiện nào?",
+    "expected_answer": "01 dây nguồn và 01 cáp USB.",
+    "fact_ids": [
+      "F-SCAN-02"
+    ],
+    "evidence": [
+      {
+        "document_id": "D13",
+        "seed_block": 3,
+        "row": 5
+      }
+    ]
+  },
+  {
+    "id": "v2q060",
+    "slice": "scan",
+    "family_id": "scan-handover",
+    "question_type": "direct_fact",
+    "question": "Biên bản scan ghi tình trạng vỏ máy và kết quả in thử ra sao?",
+    "expected_answer": "Máy khởi động được, vỏ xước nhẹ bên trái, chưa ghi nhận lỗi khi in trang thử.",
+    "fact_ids": [
+      "F-SCAN-03"
+    ],
+    "evidence": [
+      {
+        "document_id": "D13",
+        "seed_block": 4
+      }
+    ]
+  },
+  {
+    "id": "v2q061",
+    "slice": "scan",
+    "family_id": "scan-payment",
+    "question_type": "exact_identifier",
+    "question": "Phiếu thanh toán scan dùng mẫu nào, ngày nào và ai thuộc bộ phận nào đề nghị?",
+    "expected_answer": "BM-KT-04, ngày 22/10/2026, Đặng Minh Tuấn thuộc KTDV đề nghị.",
+    "fact_ids": [
+      "F-SCAN-04"
+    ],
+    "evidence": [
+      {
+        "document_id": "D14",
+        "seed_block": 1
+      },
+      {
+        "document_id": "D14",
+        "seed_block": 2,
+        "row": 1
+      },
+      {
+        "document_id": "D14",
+        "seed_block": 2,
+        "row": 2
+      },
+      {
+        "document_id": "D14",
+        "seed_block": 2,
+        "row": 3
+      }
+    ]
+  },
+  {
+    "id": "v2q062",
+    "slice": "scan",
+    "family_id": "scan-payment",
+    "question_type": "direct_fact",
+    "question": "Phiếu scan đề nghị bao nhiêu tiền và kèm bao nhiêu chứng từ?",
+    "expected_answer": "Đề nghị 750.000 đồng, kèm 03 chứng từ.",
+    "fact_ids": [
+      "F-SCAN-05"
+    ],
+    "evidence": [
+      {
+        "document_id": "D14",
+        "seed_block": 2,
+        "row": 5
+      },
+      {
+        "document_id": "D14",
+        "seed_block": 2,
+        "row": 6
+      }
+    ]
+  },
+  {
+    "id": "v2q063",
+    "slice": "scan",
+    "family_id": "scan-payment",
+    "question_type": "exact_identifier",
+    "question": "Khoản chi trên phiếu scan liên quan việc gì và mã máy nào?",
+    "expected_answer": "Tiền công sửa máy in dự phòng TL-PR-026.",
+    "fact_ids": [
+      "F-SCAN-05"
+    ],
+    "evidence": [
+      {
+        "document_id": "D14",
+        "seed_block": 2,
+        "row": 4
+      }
+    ]
+  },
+  {
+    "id": "v2q064",
+    "slice": "scan",
+    "family_id": "scan-payment",
+    "question_type": "conditional",
+    "question": "Có phiếu đề nghị 750.000 đồng rồi thì có đủ căn cứ nói tiền đã được thanh toán chưa?",
+    "expected_answer": "Chưa. Phiếu đang chờ kiểm tra, chưa duyệt và chưa thanh toán; chữ ký người đề nghị không chứng minh đã chi.",
+    "fact_ids": [
+      "F-SCAN-05",
+      "F-SCAN-06"
+    ],
+    "evidence": [
+      {
+        "document_id": "D14",
+        "seed_block": 2,
+        "row": 5
+      },
+      {
+        "document_id": "D14",
+        "seed_block": 4
+      }
+    ]
+  },
+  {
+    "id": "v2q065",
+    "slice": "follow_up",
+    "family_id": "travel-flight",
+    "question_type": "conditional",
+    "question": "Nếu người đi là Trưởng phòng và chặng bay 5 giờ thì sao?",
+    "expected_answer": "Được sử dụng hạng thương gia vì từ Trưởng phòng trở lên và chặng bay trên 4 giờ.",
+    "fact_ids": [
+      "F-CT-03"
+    ],
+    "evidence": [
+      {
+        "document_id": "D03",
+        "seed_block": 24
+      }
+    ],
+    "history": [
+      {
+        "role": "user",
+        "content": "Vé máy bay đi công tác thông thường dùng hạng nào?"
+      },
+      {
+        "role": "assistant",
+        "content": "Hạng phổ thông theo quy chế công tác phí."
+      }
+    ],
+    "history_fact_ids": [
+      "F-CT-03"
+    ]
+  },
+  {
+    "id": "v2q066",
+    "slice": "follow_up",
+    "family_id": "travel-advance",
+    "question_type": "direct_fact",
+    "question": "Vậy sau khi về phải hoàn thành hồ sơ quyết toán trong bao lâu?",
+    "expected_answer": "Trong 05 ngày làm việc sau khi về.",
+    "fact_ids": [
+      "F-CT-02"
+    ],
+    "evidence": [
+      {
+        "document_id": "D03",
+        "seed_block": 38
+      }
+    ],
+    "history": [
+      {
+        "role": "user",
+        "content": "Mẫu tạm ứng cho chuyến công tác này là gì?"
+      },
+      {
+        "role": "assistant",
+        "content": "BM-KT-02 là Giấy đề nghị tạm ứng công tác."
+      }
+    ],
+    "history_fact_ids": [
+      "F-CT-02"
+    ]
+  },
+  {
+    "id": "v2q067",
+    "slice": "follow_up",
+    "family_id": "hr-leave",
+    "question_type": "conditional",
+    "question": "Nếu đủ 5 năm thâm niên thì tổng phép năm được bao nhiêu ngày?",
+    "expected_answer": "15 ngày: 14 ngày cơ bản từ 2026 cộng 1 ngày khi đủ 5 năm thâm niên; quy tắc thâm niên vẫn giữ.",
+    "fact_ids": [
+      "F-HR-02",
+      "F-HR-03"
+    ],
+    "evidence": [
+      {
+        "document_id": "D02",
+        "seed_block": 2
+      },
+      {
+        "document_id": "D02",
+        "seed_block": 3
+      }
+    ],
+    "history": [
+      {
+        "role": "user",
+        "content": "Nhân viên chính thức từ năm 2026 có bao nhiêu ngày phép cơ bản?"
+      },
+      {
+        "role": "assistant",
+        "content": "14 ngày phép cơ bản từ 01/01/2026."
+      }
+    ],
+    "history_fact_ids": [
+      "F-HR-02"
+    ]
+  },
+  {
+    "id": "v2q068",
+    "slice": "follow_up",
+    "family_id": "purchase-threshold",
+    "question_type": "conditional",
+    "question": "Nếu giá trị tăng lên đúng 20 triệu thì cần ít nhất mấy báo giá?",
+    "expected_answer": "Ít nhất 3 báo giá, tổng hợp trên BM-MH-01.",
+    "fact_ids": [
+      "F-MH-03"
+    ],
+    "evidence": [
+      {
+        "document_id": "D05",
+        "seed_block": 13
+      }
+    ],
+    "history": [
+      {
+        "role": "user",
+        "content": "Đơn mua 12 triệu ai phải duyệt?"
+      },
+      {
+        "role": "assistant",
+        "content": "Cần cả Trưởng phòng và Kế toán trưởng theo ma trận hiện hành."
+      }
+    ],
+    "history_fact_ids": [
+      "F-MH-01"
+    ]
+  },
+  {
+    "id": "v2q069",
+    "slice": "follow_up",
+    "family_id": "warranty",
+    "question_type": "conditional",
+    "question": "Nếu lỗi do dùng mực không chính hãng thì còn được bảo hành lỗi đó không?",
+    "expected_answer": "Không bảo hành lỗi do dùng mực không chính hãng; cần xác minh căn cứ nguyên nhân, không tự loại trừ mọi hỏng hóc chỉ vì phát hiện vật tư ngoài.",
+    "fact_ids": [
+      "F-BH-03"
+    ],
+    "evidence": [
+      {
+        "document_id": "D08",
+        "seed_block": 17
+      }
+    ],
+    "history": [
+      {
+        "role": "user",
+        "content": "Máy mới có thời hạn bảo hành bao lâu?"
+      },
+      {
+        "role": "assistant",
+        "content": "Máy mới được bảo hành 12 tháng."
+      }
+    ],
+    "history_fact_ids": [
+      "F-BH-01"
+    ]
+  },
+  {
+    "id": "v2q070",
+    "slice": "follow_up",
+    "family_id": "service-premium",
+    "question_type": "direct_fact",
+    "question": "Còn nếu chuyển sang gói Cao cấp thì hai mốc đó là bao lâu?",
+    "expected_answer": "Gói Cao cấp phản hồi 2 giờ, kỹ thuật viên có mặt 8 giờ, áp dụng đúng thiết bị và địa điểm đã xác nhận.",
+    "fact_ids": [
+      "F-DV-02"
+    ],
+    "evidence": [
+      {
+        "document_id": "D07",
+        "seed_block": 75
+      }
+    ],
+    "history": [
+      {
+        "role": "user",
+        "content": "Gói Tiêu chuẩn ở nội thành có mốc phản hồi và có mặt thế nào?"
+      },
+      {
+        "role": "assistant",
+        "content": "Phản hồi trong 4 giờ làm việc, có mặt trong 24 giờ ở nội thành."
+      }
+    ],
+    "history_fact_ids": [
+      "F-DV-01"
+    ]
+  },
+  {
+    "id": "v2q071",
+    "slice": "follow_up",
+    "family_id": "it-vpn",
+    "question_type": "direct_fact",
+    "question": "Vậy nếu mở ERP từ nhà thì phải kết nối gì trước?",
+    "expected_answer": "Kết nối VPN công ty trước khi mở ERP từ ngoài văn phòng.",
+    "fact_ids": [
+      "F-IT-02"
+    ],
+    "evidence": [
+      {
+        "document_id": "D11",
+        "seed_block": 8
+      }
+    ],
+    "history": [
+      {
+        "role": "user",
+        "content": "Email IT nhắc email công ty phải bật gì?"
+      },
+      {
+        "role": "assistant",
+        "content": "Email công ty phải bật MFA."
+      }
+    ],
+    "history_fact_ids": [
+      "F-IT-01"
+    ]
+  },
+  {
+    "id": "v2q072",
+    "slice": "follow_up",
+    "family_id": "warehouse-inventory",
+    "question_type": "conditional",
+    "question": "Nếu chênh lệch đúng 2% thì đã bắt buộc lập biên bản đó chưa?",
+    "expected_answer": "Chưa thuộc ngưỡng bắt buộc trên 2% của BM-KHO-07; sai lệch vẫn phải theo dõi, giải thích và xử lý theo hồ sơ.",
+    "fact_ids": [
+      "F-KHO-02"
+    ],
+    "evidence": [
+      {
+        "document_id": "D06",
+        "seed_block": 68
+      }
+    ],
+    "history": [
+      {
+        "role": "user",
+        "content": "Kiểm kê chênh lệch trên 2% phải lập mẫu gì?"
+      },
+      {
+        "role": "assistant",
+        "content": "Phải lập BM-KHO-07."
+      }
+    ],
+    "history_fact_ids": [
+      "F-KHO-02"
+    ]
+  }
+]

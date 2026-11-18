@@ -130,6 +130,54 @@ không cho phép ingest v1/v2 vào cùng workspace; runner vẫn phải tách th
 v2 thật, chưa publish snapshot hay chạy benchmark. T4 sẽ mở rộng publisher cho v2;
 không dùng publisher v1 hiện tại để phát hành v2.
 
+### Gói draft câu hỏi v2 — 01-T3
+
+Đầu vào là [`seeds/questions_v2.json`](seeds/questions_v2.json), lấy fact/vị trí từ
+seed corpus và [fact registry](../docs/roadmap/01-corpus-v2-spec.md#3-fact-registry-sự-kiện-cốt-lõi).
+Gói [`datasets/draft-v2/worksheet.md`](datasets/draft-v2/worksheet.md) có **72 câu**, 8 câu
+mỗi slice, **29 dev2 / 43 test2**. Mỗi slice có câu ở cả hai split; phân bố không ép đều
+vì phải giữ family, fact, block vật lý và trang scan ở cùng một split. Không dùng test2 để tune.
+
+```powershell
+$env:PYTHONPATH='backend;.'
+.\backend\.venv\Scripts\python.exe -B -m eval.build_questions_v2
+# Chỉ đối chiếu toàn bộ output với seed/parser/tokenizer hiện tại, không ghi file:
+.\backend\.venv\Scripts\python.exe -B -m eval.build_questions_v2 --verify
+# Tái tạo vào thư mục mới, không ghi đè gói đã có review:
+.\backend\.venv\Scripts\python.exe -B -m eval.build_questions_v2 --output .cache/draft-v2-rebuild
+```
+
+Builder dùng **production parser/chunker + tokenizer E5 local đã pin**, tái sử dụng
+`validate_questions` và `parser_mapping.map_quote`; không inference, không DB/embedding/LLM.
+Mỗi gold span có quote, vị trí và offset code point trong block parser; mapping ghi chỉ số
+chunk và kiểm tra hợp content spans phủ đủ mọi ký tự, không tính context header lặp là gold.
+Bảng DOCX giữ `docx_table`; bảng PDF giữ trang/hàng/bbox thật, không tạo số trang DOCX.
+
+Metadata audit thêm ở seed và từng câu (không thay schema v1): `fact_ids` là fact hỗ trợ đáp án;
+`history_fact_ids` bắt buộc ở `follow_up` để nhóm cả fact trong lịch sử vào split;
+`related_fact_ids` chỉ có ở `unanswerable`, chỉ rõ chủ đề gần chứ **không** phải gold.
+`author_provenance.json` nối từng evidence selector tới document, seed block/row và fact tag.
+Canonical source ID của text được tạo từ **block parser thật**, không dùng alias seed để né kiểm tra rò nguồn.
+
+**Scan:** D13/D14 vẫn đi qua parser PDF và phải trả `needs_ocr`, không có blocks/chunks.
+Gold được trích từ seed đã raster hóa, có vị trí trang 1 và provenance
+`author_seed_pending_visual_human_review_not_ocr`; mapping là `pending_ocr` với spans/chunks rỗng.
+Đây là nhãn tham chiếu tương lai để người duyệt mở ảnh đối chiếu, không phải kết quả OCR
+hoặc retrieval. `expected_answer_status: grounded` ở đây là mục tiêu khi đủ bằng chứng,
+không tuyên bố pipeline hiện tại đọc được scan. Tính năng 08 cần remap sau OCR.
+
+**Review:** worksheet dẫn tới bản sao đúng hash của 14 tài liệu và các quote. Hai người điền
+`reviewer-a.csv` / `reviewer-b.csv` độc lập, có mã reviewer khác nhau; đối chiếu và ghi kết luận
+cùng lý do bất đồng vào `human_review.csv`. Mọi dòng xuất ban đầu là `pending`, không có tên
+người chấm/nhãn approved. Ít nhất **22/72** câu phải được con người viết lại trong cột
+`rewritten_question`. History cũng chỉ là fixture do tác giả viết, cần kiểm tra không lộ đáp án nối tiếp.
+
+Preflight toàn bộ artifacts trước khi ghi; nếu bất kỳ file nào khác byte, builder từ chối và
+giữ mọi chỉnh sửa review. Sau khi người duyệt sửa CSV, `--verify` so với draft gốc sẽ báo khác;
+đó không phải validator kết luận review sai. Giữ gói/phiếu để áp dụng thay đổi có kiểm soát ở T4.
+Gói có manifest/hash riêng và bản sao corpus; không dùng `validate_dataset`/publisher v1
+để công bố gói này là snapshot reviewed. **T3 dừng ở review; T4/T5 chưa triển khai.**
+
 ## Chỉ số bắt buộc M1
 
 | Nhóm | Cách đo |

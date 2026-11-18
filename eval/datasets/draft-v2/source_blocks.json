@@ -1,0 +1,1079 @@
+[
+  {
+    "source_block_id": "v2:D01:b000031",
+    "ref": "v2:D01:b000031",
+    "document_id": "D01",
+    "document_version": "304c53e6e50723aa4fd5b974d69a0093ac4503d534d9d60cfb2071a687dbbf94",
+    "text": "1. Thời gian thử việc là 60 ngày; lương thử việc bằng 85% lương chính thức của vị trí đã thống nhất. HCNS ghi rõ điều kiện này trong hồ sơ thử việc để người lao động đối chiếu. Việc thực hiện một nhiệm vụ đạt yêu cầu trước khi hết thời gian thử việc không tự thay đổi ngày kết thúc hoặc mức lương; mọi điều chỉnh cần được thông báo và ghi nhận trong hồ sơ liên quan.",
+    "location": {
+      "kind": "pdf_page",
+      "page_start": 3,
+      "page_end": 3,
+      "block_start": 7,
+      "block_end": 7,
+      "bbox": [
+        68.0,
+        345.2080383300781,
+        526.7120361328125,
+        398.0920715332031
+      ]
+    },
+    "provenance": "production_parser"
+  },
+  {
+    "source_block_id": "v2:D01:b000037",
+    "ref": "v2:D01:b000037",
+    "document_id": "D01",
+    "document_version": "304c53e6e50723aa4fd5b974d69a0093ac4503d534d9d60cfb2071a687dbbf94",
+    "text": "1. Tại trụ sở TP.HCM, giờ làm việc từ 08:00 đến 17:00, nghỉ trưa từ 12:00 đến 13:00, từ thứ Hai đến thứ Sáu. Chi nhánh Đà Nẵng áp dụng lịch trên và làm thêm sáng thứ Bảy từ 08:00 đến 11:30. Người quản lý căn cứ nơi bố trí công việc để phổ biến đúng lịch; không lấy một cuộc hẹn khách hàng vào ngày nghỉ làm căn cứ tự sửa lịch làm việc chung của chi nhánh.",
+    "location": {
+      "kind": "pdf_page",
+      "page_start": 4,
+      "page_end": 4,
+      "block_start": 3,
+      "block_end": 3,
+      "bbox": [
+        68.0,
+        117.10800170898438,
+        526.6160278320312,
+        169.9919891357422
+      ]
+    },
+    "provenance": "production_parser"
+  },
+  {
+    "source_block_id": "v2:D01:b000046",
+    "ref": "v2:D01:b000046",
+    "document_id": "D01",
+    "document_version": "304c53e6e50723aa4fd5b974d69a0093ac4503d534d9d60cfb2071a687dbbf94",
+    "text": "1. Theo Sổ tay nhân sự 2025, nhân viên chính thức có phép năm 12 ngày. HCNS theo dõi số đã sử dụng và số còn lại trong hồ sơ của từng người, đồng thời đối chiếu các đề nghị đã được xác nhận nhưng chưa thực hiện. Số dư trên một bản tổng hợp chưa cập nhật không phải căn cứ để người lao động tự bố trí nghỉ khi bộ phận chưa xác nhận khả năng bàn giao.",
+    "location": {
+      "kind": "pdf_page",
+      "page_start": 5,
+      "page_end": 5,
+      "block_start": 3,
+      "block_end": 3,
+      "bbox": [
+        68.0,
+        117.10800170898438,
+        526.8201293945312,
+        169.9919891357422
+      ]
+    },
+    "provenance": "production_parser"
+  },
+  {
+    "source_block_id": "v2:D01:b000047",
+    "ref": "v2:D01:b000047",
+    "document_id": "D01",
+    "document_version": "304c53e6e50723aa4fd5b974d69a0093ac4503d534d9d60cfb2071a687dbbf94",
+    "text": "2. Cứ đủ 5 năm thâm niên, người lao động được cộng thêm 1 ngày phép năm. HCNS kiểm tra mốc thâm niên và ghi rõ căn cứ khi cập nhật số ngày; người lao động có thể đề nghị kiểm tra nếu hồ sơ chưa thống nhất. Việc nhận nhiệm vụ mới hoặc được bổ nhiệm làm quản lý không tự thay thế mốc thâm niên đang theo dõi.",
+    "location": {
+      "kind": "pdf_page",
+      "page_start": 5,
+      "page_end": 5,
+      "block_start": 4,
+      "block_end": 4,
+      "bbox": [
+        68.0,
+        176.90798950195312,
+        526.699951171875,
+        229.79197692871094
+      ]
+    },
+    "provenance": "production_parser"
+  },
+  {
+    "source_block_id": "v2:D01:b000048",
+    "ref": "v2:D01:b000048",
+    "document_id": "D01",
+    "document_version": "304c53e6e50723aa4fd5b974d69a0093ac4503d534d9d60cfb2071a687dbbf94",
+    "text": "3. Phép chưa dùng được chuyển tối đa 5 ngày, phải dùng trước 31/03 năm sau. Phần chuyển được thể hiện riêng với phép phát sinh của năm đang theo dõi để tránh tính trùng. Người lao động cần đối chiếu kế hoạch nghỉ với HCNS; việc từng đề nghị nghỉ nhưng sau đó hủy không có nghĩa số ngày đó đã được sử dụng và được khôi phục thêm một lần nữa.",
+    "location": {
+      "kind": "pdf_page",
+      "page_start": 5,
+      "page_end": 5,
+      "block_start": 5,
+      "block_end": 5,
+      "bbox": [
+        68.0,
+        236.70797729492188,
+        526.8081665039062,
+        289.5920104980469
+      ]
+    },
+    "provenance": "production_parser"
+  },
+  {
+    "source_block_id": "v2:D01:b000050",
+    "ref": "v2:D01:b000050",
+    "document_id": "D01",
+    "document_version": "304c53e6e50723aa4fd5b974d69a0093ac4503d534d9d60cfb2071a687dbbf94",
+    "text": "1. Người lao động xin nghỉ phép bằng biểu mẫu BM-NS-03, gửi trước ít nhất 3 ngày làm việc. Phiếu ghi thời gian nghỉ, người nhận bàn giao và công việc cần tiếp tục xử lý. Trưởng bộ phận kiểm tra kế hoạch nhân sự; HCNS đối chiếu điều kiện và số dư. Việc gửi biểu mẫu hoặc nhắn trong nhóm chỉ ghi nhận đề nghị, chưa thay thế xác nhận cho lịch nghỉ.",
+    "location": {
+      "kind": "pdf_page",
+      "page_start": 5,
+      "page_end": 5,
+      "block_start": 7,
+      "block_end": 7,
+      "bbox": [
+        68.0,
+        318.8080139160156,
+        526.64013671875,
+        371.6920471191406
+      ]
+    },
+    "provenance": "production_parser"
+  },
+  {
+    "source_block_id": "v2:D02:b000010",
+    "ref": "v2:D02:b000010",
+    "document_id": "D02",
+    "document_version": "0fbb1bcb47c70c262407860122a0b13dfd606fc3a01ded748cd5a638edafd167",
+    "text": "1. Từ ngày 01/01/2026, số ngày phép năm của nhân viên chính thức là 14 ngày. Mức này thay thế mức 12 ngày ghi trong Sổ tay nhân sự 2025. Khi trả lời câu hỏi về phép năm đang áp dụng từ năm 2026, HCNS phải căn cứ mức 14 ngày của thông báo này; không tiếp tục dùng mức cũ chỉ vì bản sổ tay vẫn đang được lưu tại phòng ban.",
+    "location": {
+      "kind": "docx_block",
+      "block_start": 10,
+      "block_end": 10
+    },
+    "provenance": "production_parser"
+  },
+  {
+    "source_block_id": "v2:D02:b000011",
+    "ref": "v2:D02:b000011",
+    "document_id": "D02",
+    "document_version": "0fbb1bcb47c70c262407860122a0b13dfd606fc3a01ded748cd5a638edafd167",
+    "text": "2. Nội dung sửa đổi chỉ thay thế số ngày phép cơ bản nêu trên. Quy định cứ đủ 5 năm thâm niên được cộng thêm 1 ngày phép trong Sổ tay nhân sự 2025 không thay đổi. HCNS đối chiếu hồ sơ thâm niên riêng khi xác định quyền lợi của từng người; không coi việc tăng phép cơ bản là lý do xóa phần phép được cộng theo thâm niên.",
+    "location": {
+      "kind": "docx_block",
+      "block_start": 11,
+      "block_end": 11
+    },
+    "provenance": "production_parser"
+  },
+  {
+    "source_block_id": "v2:D02:b000013",
+    "ref": "v2:D02:b000013",
+    "document_id": "D02",
+    "document_version": "0fbb1bcb47c70c262407860122a0b13dfd606fc3a01ded748cd5a638edafd167",
+    "text": "1. Số ngày phép chưa sử dụng được chuyển sang năm sau vẫn tối đa 5 ngày. Từ năm 2026, hạn sử dụng phần phép chuyển được đổi từ trước ngày 31/03 sang trước ngày 30/06 của năm sau. Quy định mới thay thế riêng mốc thời gian; không nâng số ngày được chuyển và không làm phát sinh thêm một loại phép ngoài số dư đã được xác nhận.",
+    "location": {
+      "kind": "docx_block",
+      "block_start": 13,
+      "block_end": 13
+    },
+    "provenance": "production_parser"
+  },
+  {
+    "source_block_id": "v2:D02:b000014",
+    "ref": "v2:D02:b000014",
+    "document_id": "D02",
+    "document_version": "0fbb1bcb47c70c262407860122a0b13dfd606fc3a01ded748cd5a638edafd167",
+    "text": "2. Với phép chưa dùng của năm 2026 chuyển sang năm 2027, số được chuyển tối đa là 5 ngày và phải sử dụng trước ngày 30/06/2027. Ví dụ này dùng để hướng dẫn cách đọc mốc năm sau, không phải một ngoại lệ cho riêng năm 2027. HCNS ghi riêng năm phát sinh phép và hạn sử dụng để người lao động nhận biết phần phép chuyển với phần phép của năm hiện tại.",
+    "location": {
+      "kind": "docx_block",
+      "block_start": 14,
+      "block_end": 14
+    },
+    "provenance": "production_parser"
+  },
+  {
+    "source_block_id": "v2:D03:b000021",
+    "ref": "v2:D03:b000021",
+    "document_id": "D03",
+    "document_version": "575b0c21c6bc6d164820a8b053a6e9612e4191f97bd9c915b30b182ba5f0a21c",
+    "text": "1. Vùng 1 gồm Hà Nội, TP.HCM và Đà Nẵng; vùng 2 gồm các tỉnh, thành còn lại. Tra vùng theo địa điểm thực hiện nhiệm vụ, không theo nơi xuất phát của người đi công tác. Các mức dưới đây được áp dụng riêng cho từng người theo cấp bậc đã xác nhận.",
+    "location": {
+      "kind": "docx_block",
+      "block_start": 22,
+      "block_end": 22
+    },
+    "provenance": "production_parser"
+  },
+  {
+    "source_block_id": "v2:D03:b000023",
+    "ref": "v2:D03:b000023",
+    "document_id": "D03",
+    "document_version": "575b0c21c6bc6d164820a8b053a6e9612e4191f97bd9c915b30b182ba5f0a21c",
+    "text": "Nhân viên | 300.000 | 220.000 | 900.000 | 650.000",
+    "location": {
+      "kind": "docx_table",
+      "table": 1,
+      "row_start": 2,
+      "row_end": 2
+    },
+    "provenance": "production_parser"
+  },
+  {
+    "source_block_id": "v2:D03:b000024",
+    "ref": "v2:D03:b000024",
+    "document_id": "D03",
+    "document_version": "575b0c21c6bc6d164820a8b053a6e9612e4191f97bd9c915b30b182ba5f0a21c",
+    "text": "Trưởng nhóm | 350.000 | 260.000 | 1.100.000 | 800.000",
+    "location": {
+      "kind": "docx_table",
+      "table": 1,
+      "row_start": 3,
+      "row_end": 3
+    },
+    "provenance": "production_parser"
+  },
+  {
+    "source_block_id": "v2:D03:b000025",
+    "ref": "v2:D03:b000025",
+    "document_id": "D03",
+    "document_version": "575b0c21c6bc6d164820a8b053a6e9612e4191f97bd9c915b30b182ba5f0a21c",
+    "text": "Trưởng phòng trở lên | 450.000 | 320.000 | 1.500.000 | 1.000.000",
+    "location": {
+      "kind": "docx_table",
+      "table": 1,
+      "row_start": 4,
+      "row_end": 4
+    },
+    "provenance": "production_parser"
+  },
+  {
+    "source_block_id": "v2:D03:b000026",
+    "ref": "v2:D03:b000026",
+    "document_id": "D03",
+    "document_version": "575b0c21c6bc6d164820a8b053a6e9612e4191f97bd9c915b30b182ba5f0a21c",
+    "text": "2. Phụ cấp lưu trú và trần tiền khách sạn là hai căn cứ khác nhau. Phụ cấp được tính theo mức ngày nêu trong bảng; tiền khách sạn được thanh toán theo chi phí thực tế có chứng từ nhưng không vượt trần tương ứng. Phòng giá thấp hơn trần không làm phát sinh quyền nhận phần chênh lệch bằng tiền mặt.",
+    "location": {
+      "kind": "docx_block",
+      "block_start": 24,
+      "block_end": 24
+    },
+    "provenance": "production_parser"
+  },
+  {
+    "source_block_id": "v2:D03:b000033",
+    "ref": "v2:D03:b000033",
+    "document_id": "D03",
+    "document_version": "575b0c21c6bc6d164820a8b053a6e9612e4191f97bd9c915b30b182ba5f0a21c",
+    "text": "1. Vé máy bay sử dụng hạng phổ thông. Người có cấp bậc từ Trưởng phòng trở lên được sử dụng hạng thương gia nếu chặng bay trên 4 giờ. Điều kiện thời gian được xét theo từng chặng bay, không cộng thời gian chờ nối chuyến; chặng bay đúng 4 giờ chưa đáp ứng điều kiện trên 4 giờ.",
+    "location": {
+      "kind": "docx_block",
+      "block_start": 32,
+      "block_end": 32
+    },
+    "provenance": "production_parser"
+  },
+  {
+    "source_block_id": "v2:D03:b000045",
+    "ref": "v2:D03:b000045",
+    "document_id": "D03",
+    "document_version": "575b0c21c6bc6d164820a8b053a6e9612e4191f97bd9c915b30b182ba5f0a21c",
+    "text": "1. Người được cử đi công tác lập Giấy đề nghị tạm ứng theo mẫu BM-KT-02, có xác nhận của Trưởng bộ phận, và gửi Phòng Kế toán chậm nhất 02 ngày làm việc trước ngày khởi hành. Hồ sơ kèm kế hoạch công tác đã duyệt và bảng tính dự kiến theo cấp bậc, địa điểm, số ngày và số đêm của hành trình.",
+    "location": {
+      "kind": "docx_block",
+      "block_start": 42,
+      "block_end": 42
+    },
+    "provenance": "production_parser"
+  },
+  {
+    "source_block_id": "v2:D03:b000049",
+    "ref": "v2:D03:b000049",
+    "document_id": "D03",
+    "document_version": "575b0c21c6bc6d164820a8b053a6e9612e4191f97bd9c915b30b182ba5f0a21c",
+    "text": "1. Người đi công tác hoàn thành hồ sơ quyết toán trong 05 ngày làm việc sau khi về. Hồ sơ gồm kế hoạch và xác nhận điều chỉnh nếu có, bảng kê chi phí, chứng từ liên quan, thông tin khoản đã tạm ứng và khoản đã được công ty hoặc bên tiếp đón chi trả. Trưởng bộ phận xác nhận nhiệm vụ thực tế trước khi chuyển Kế toán kiểm tra.",
+    "location": {
+      "kind": "docx_block",
+      "block_start": 46,
+      "block_end": 46
+    },
+    "provenance": "production_parser"
+  },
+  {
+    "source_block_id": "v2:D04:b000013",
+    "ref": "v2:D04:b000013",
+    "document_id": "D04",
+    "document_version": "423b74b0a7f30aa77432c96bb15fcaf642fe4211c220006a345e9bbd8cc6debd",
+    "text": "Dưới 10 triệu đồng | Trưởng phòng | Không bao gồm giá trị đúng 10 triệu đồng.",
+    "location": {
+      "kind": "pdf_page",
+      "page_start": 1,
+      "page_end": 1,
+      "block_start": 13,
+      "block_end": 13,
+      "bbox": [
+        68.24999936421712,
+        413.10011291503906,
+        526.7499491373698,
+        437.80015563964844
+      ],
+      "table": 1,
+      "row_start": 2,
+      "row_end": 2
+    },
+    "provenance": "production_parser"
+  },
+  {
+    "source_block_id": "v2:D04:b000014",
+    "ref": "v2:D04:b000014",
+    "document_id": "D04",
+    "document_version": "423b74b0a7f30aa77432c96bb15fcaf642fe4211c220006a345e9bbd8cc6debd",
+    "text": "Từ 10 đến 50 triệu đồng | Trưởng phòng và Kế toán trưởng | Bao gồm cả đúng 10 triệu và đúng 50 triệu đồng.",
+    "location": {
+      "kind": "pdf_page",
+      "page_start": 1,
+      "page_end": 1,
+      "block_start": 14,
+      "block_end": 14,
+      "bbox": [
+        68.24999936421712,
+        437.80015563964844,
+        526.7499491373698,
+        474.60020446777344
+      ],
+      "table": 1,
+      "row_start": 3,
+      "row_end": 3
+    },
+    "provenance": "production_parser"
+  },
+  {
+    "source_block_id": "v2:D04:b000015",
+    "ref": "v2:D04:b000015",
+    "document_id": "D04",
+    "document_version": "423b74b0a7f30aa77432c96bb15fcaf642fe4211c220006a345e9bbd8cc6debd",
+    "text": "Trên 50 đến 200 triệu đồng | Tổng Giám đốc | Không gồm 50 triệu; có gồm đúng 200 triệu đồng.",
+    "location": {
+      "kind": "pdf_page",
+      "page_start": 1,
+      "page_end": 1,
+      "block_start": 15,
+      "block_end": 15,
+      "bbox": [
+        68.24999936421712,
+        474.60020446777344,
+        526.7499491373698,
+        511.40025329589844
+      ],
+      "table": 1,
+      "row_start": 4,
+      "row_end": 4
+    },
+    "provenance": "production_parser"
+  },
+  {
+    "source_block_id": "v2:D04:b000016",
+    "ref": "v2:D04:b000016",
+    "document_id": "D04",
+    "document_version": "423b74b0a7f30aa77432c96bb15fcaf642fe4211c220006a345e9bbd8cc6debd",
+    "text": "Trên 200 triệu đồng | Hội đồng quản trị | Chỉ áp dụng khi giá trị vượt 200 triệu đồng.",
+    "location": {
+      "kind": "pdf_page",
+      "page_start": 1,
+      "page_end": 1,
+      "block_start": 16,
+      "block_end": 16,
+      "bbox": [
+        68.24999936421712,
+        511.40025329589844,
+        526.7499491373698,
+        548.2751922607422
+      ],
+      "table": 1,
+      "row_start": 5,
+      "row_end": 5
+    },
+    "provenance": "production_parser"
+  },
+  {
+    "source_block_id": "v2:D05:b000016",
+    "ref": "v2:D05:b000016",
+    "document_id": "D05",
+    "document_version": "303d9f1db0bbe5b9e3780285f69c13aedab79ef0b1cdd8a85737a1021fec8b72",
+    "text": "1. BM-MH-01 là Bảng tổng hợp báo giá và phương án lựa chọn; BM-MH-02 là Phiếu đề nghị mua và trình duyệt; BM-MH-03 là Biên bản giao nhận, nghiệm thu; BM-MH-04 là Phiếu chuyển hồ sơ thanh toán. Các mẫu sử dụng chung thông tin nhận diện nhu cầu và bộ phận đề nghị. Người lập ghi nội dung đủ để lần theo hồ sơ, không đặt cùng một tên viết tắt cho những đơn hàng khác nhau.",
+    "location": {
+      "kind": "docx_block",
+      "block_start": 16,
+      "block_end": 16
+    },
+    "provenance": "production_parser"
+  },
+  {
+    "source_block_id": "v2:D05:b000020",
+    "ref": "v2:D05:b000020",
+    "document_id": "D05",
+    "document_version": "303d9f1db0bbe5b9e3780285f69c13aedab79ef0b1cdd8a85737a1021fec8b72",
+    "text": "1. Đơn mua có giá trị từ 20 triệu đồng phải có ít nhất 3 báo giá và được tổng hợp trên BM-MH-01. Giá trị đúng 20 triệu đồng đã thuộc trường hợp phải thu thập đủ số báo giá này. Người phụ trách mua đối chiếu cùng yêu cầu hàng hóa để tránh dùng các phương án khác thông số làm bằng chứng so sánh giá.",
+    "location": {
+      "kind": "docx_block",
+      "block_start": 21,
+      "block_end": 21
+    },
+    "provenance": "production_parser"
+  },
+  {
+    "source_block_id": "v2:D06:b000020",
+    "ref": "v2:D06:b000020",
+    "document_id": "D06",
+    "document_version": "8a1f461edf43b497e5218d1def7ea2ed92255be7a9159837416e020940335142",
+    "text": "Mã KHO-HCM-01 dùng cho kho TP.HCM, mã KHO-DN-01 dùng cho kho Đà Nẵng. Kệ được ghi theo dạng K<kho>-<dãy><số>-T<tầng>; ví dụ K1-A03-T2 xác định kho số 1, dãy A, kệ 03, tầng 2. KQ-01 là khu chờ kiểm định, không phải một vị trí hàng đạt để đưa vào danh sách sẵn xuất. Nhân viên phải đọc cả mã kho và vị trí, tránh coi cùng ký hiệu dãy kệ tại hai kho là cùng một nơi lưu hàng.",
+    "location": {
+      "kind": "pdf_page",
+      "page_start": 2,
+      "page_end": 2,
+      "block_start": 3,
+      "block_end": 3,
+      "bbox": [
+        68.0,
+        117.10800170898438,
+        526.8080444335938,
+        183.19198608398438
+      ]
+    },
+    "provenance": "production_parser"
+  },
+  {
+    "source_block_id": "v2:D06:b000023",
+    "ref": "v2:D06:b000023",
+    "document_id": "D06",
+    "document_version": "8a1f461edf43b497e5218d1def7ea2ed92255be7a9159837416e020940335142",
+    "text": "Bảng dưới thống nhất cách ghi nhận dấu hiệu ban đầu, không thay kết luận kỹ thuật về nguyên nhân. Các mã E-FD-12, E-PR-08, E-PW-03 và E-CN-05 phân biệt lỗi kéo giấy, bản in có vệt, thiết bị không lên nguồn và mất kết nối. Trường mô tả kèm mã ghi tình trạng quan sát được và thiết bị liên quan; nếu chưa đủ dấu hiệu để chọn mã, ghi chưa xác định và chuyển KTDV.",
+    "location": {
+      "kind": "pdf_page",
+      "page_start": 2,
+      "page_end": 2,
+      "block_start": 6,
+      "block_end": 6,
+      "bbox": [
+        68.0,
+        285.4079895019531,
+        526.7720336914062,
+        338.2920227050781
+      ]
+    },
+    "provenance": "production_parser"
+  },
+  {
+    "source_block_id": "v2:D06:b000026",
+    "ref": "v2:D06:b000026",
+    "document_id": "D06",
+    "document_version": "8a1f461edf43b497e5218d1def7ea2ed92255be7a9159837416e020940335142",
+    "text": "E-PR-08 | Bản in có vệt | Giữ bản in kiểm tra và ghi vị trí vệt quan sát được.",
+    "location": {
+      "kind": "pdf_page",
+      "page_start": 2,
+      "page_end": 2,
+      "block_start": 9,
+      "block_end": 9,
+      "bbox": [
+        68.24999936421712,
+        420.60011291503906,
+        526.7499491373698,
+        445.30015563964844
+      ],
+      "table": 1,
+      "row_start": 3,
+      "row_end": 3
+    },
+    "provenance": "production_parser"
+  },
+  {
+    "source_block_id": "v2:D06:b000058",
+    "ref": "v2:D06:b000058",
+    "document_id": "D06",
+    "document_version": "8a1f461edf43b497e5218d1def7ea2ed92255be7a9159837416e020940335142",
+    "text": "Hàng lỗi phải chuyển vào khu KQ-01 trong 24 giờ kể từ khi phát hiện. Nhân viên ghi thời điểm phát hiện, dấu hiệu lỗi, vị trí hiện tại và người đã nhận thông tin. Thời hạn được tính từ khi phát hiện tình trạng, không từ lúc có kết luận nguyên nhân. Trưởng kho bố trí cách di chuyển phù hợp; việc đã báo cho KTDV không tự thay thế bước chuyển hàng vào khu chờ kiểm định.",
+    "location": {
+      "kind": "pdf_page",
+      "page_start": 5,
+      "page_end": 5,
+      "block_start": 3,
+      "block_end": 3,
+      "bbox": [
+        68.0,
+        117.10800170898438,
+        526.6160278320312,
+        169.9919891357422
+      ]
+    },
+    "provenance": "production_parser"
+  },
+  {
+    "source_block_id": "v2:D06:b000070",
+    "ref": "v2:D06:b000070",
+    "document_id": "D06",
+    "document_version": "8a1f461edf43b497e5218d1def7ea2ed92255be7a9159837416e020940335142",
+    "text": "Kiểm kê định kỳ được thực hiện cuối mỗi quý. Trưởng kho phối hợp Kế toán xác định danh sách, vị trí và trạng thái hàng cần kiểm, bao gồm hàng đang chuyển và hàng chờ kiểm định. Việc kiểm đếm phải giúp phân biệt hàng có thật tại kho với hàng chỉ đang được theo dõi qua hồ sơ. Các nghiệp vụ phát sinh trong lúc kiểm được ghi nhận riêng để đối chiếu, không tự dừng cập nhật thực tế chỉ để số liệu trên danh sách không thay đổi.",
+    "location": {
+      "kind": "pdf_page",
+      "page_start": 6,
+      "page_end": 6,
+      "block_start": 3,
+      "block_end": 3,
+      "bbox": [
+        68.0,
+        117.10800170898438,
+        526.7120361328125,
+        183.19198608398438
+      ]
+    },
+    "provenance": "production_parser"
+  },
+  {
+    "source_block_id": "v2:D06:b000075",
+    "ref": "v2:D06:b000075",
+    "document_id": "D06",
+    "document_version": "8a1f461edf43b497e5218d1def7ea2ed92255be7a9159837416e020940335142",
+    "text": "Chênh lệch trên 2% phải lập biên bản BM-KHO-07. Biên bản nêu phạm vi đối chiếu, số liệu làm căn cứ, kết quả kiểm lại và phần chưa xác minh; không chỉ ghi một tỷ lệ thiếu cách tính. Trường hợp đúng 2% chưa thuộc ngưỡng bắt buộc trên 2% này, nhưng sai lệch vẫn phải được theo dõi, giải thích và xử lý theo hồ sơ. Không làm tròn một tỷ lệ trên ngưỡng xuống bằng ngưỡng để bỏ biên bản.",
+    "location": {
+      "kind": "pdf_page",
+      "page_start": 6,
+      "page_end": 6,
+      "block_start": 8,
+      "block_end": 8,
+      "bbox": [
+        68.0,
+        380.70806884765625,
+        526.77197265625,
+        446.7921142578125
+      ]
+    },
+    "provenance": "production_parser"
+  },
+  {
+    "source_block_id": "v2:D07:b000074",
+    "ref": "v2:D07:b000074",
+    "document_id": "D07",
+    "document_version": "b9ee44e2f073098d2e12b2ff69181d08dc250570866cd263c6263d7d3a53f114",
+    "text": "1. Gói Tiêu chuẩn có thời hạn phản hồi trong 4 giờ làm việc; kỹ thuật viên có mặt trong 24 giờ đối với địa điểm nội thành. Đây là hai mốc dịch vụ khác nhau: phản hồi ban đầu không thay thế việc có mặt. Phạm vi nội thành được nhận diện theo địa điểm đã ghi trong phụ lục; không dùng tên trụ sở của khách hàng để tự áp dụng cho mọi địa điểm khác mà khách yêu cầu hỗ trợ.",
+    "location": {
+      "kind": "pdf_page",
+      "page_start": 7,
+      "page_end": 7,
+      "block_start": 3,
+      "block_end": 3,
+      "bbox": [
+        68.0,
+        117.10800170898438,
+        526.68798828125,
+        169.9919891357422
+      ]
+    },
+    "provenance": "production_parser"
+  },
+  {
+    "source_block_id": "v2:D07:b000077",
+    "ref": "v2:D07:b000077",
+    "document_id": "D07",
+    "document_version": "b9ee44e2f073098d2e12b2ff69181d08dc250570866cd263c6263d7d3a53f114",
+    "text": "1. Gói Cao cấp có thời hạn phản hồi 2 giờ và kỹ thuật viên có mặt trong 8 giờ. Gói áp dụng cho thiết bị, địa điểm được xác nhận trong phụ lục tương ứng. Khi một khách hàng có các nhóm máy sử dụng gói khác nhau, đầu mối tra danh mục trước khi phân công; không mặc định toàn bộ máy được hưởng gói Cao cấp chỉ vì khách từng ký gói này cho một máy khác.",
+    "location": {
+      "kind": "pdf_page",
+      "page_start": 7,
+      "page_end": 7,
+      "block_start": 6,
+      "block_end": 6,
+      "bbox": [
+        68.0,
+        272.2080078125,
+        526.7962036132812,
+        325.092041015625
+      ]
+    },
+    "provenance": "production_parser"
+  },
+  {
+    "source_block_id": "v2:D07:b000088",
+    "ref": "v2:D07:b000088",
+    "document_id": "D07",
+    "document_version": "b9ee44e2f073098d2e12b2ff69181d08dc250570866cd263c6263d7d3a53f114",
+    "text": "1. Mức phạt chậm SLA là 0,5% phí dịch vụ tháng cho mỗi giờ trễ, tối đa 10% phí dịch vụ tháng. Căn cứ là phần phí tháng của dịch vụ được đối chiếu, không phải giá mua thiết bị hoặc tổng giá trị mua linh kiện. Người lập hồ sơ phải nêu mốc cam kết, mốc thực tế và phần trễ đã được làm rõ để các bên kiểm tra cách xác định khoản phạt.",
+    "location": {
+      "kind": "pdf_page",
+      "page_start": 8,
+      "page_end": 8,
+      "block_start": 6,
+      "block_end": 6,
+      "bbox": [
+        68.0,
+        285.4079895019531,
+        526.712158203125,
+        338.2920227050781
+      ]
+    },
+    "provenance": "production_parser"
+  },
+  {
+    "source_block_id": "v2:D07:b000089",
+    "ref": "v2:D07:b000089",
+    "document_id": "D07",
+    "document_version": "b9ee44e2f073098d2e12b2ff69181d08dc250570866cd263c6263d7d3a53f114",
+    "text": "2. Cách thể hiện trong bảng đối chiếu là: phí dịch vụ tháng nhân với mức nhỏ hơn giữa 0,5% nhân số giờ trễ được xác nhận và 10%. Công thức minh họa giới hạn mức phạt, không tự kết luận một hồ sơ đang tranh luận đã có số giờ trễ cuối cùng. Nếu căn cứ mốc thời gian chưa thống nhất, bảng nêu phần còn chờ xác minh và không trình một con số dự kiến như kết quả hai bên đã chấp thuận.",
+    "location": {
+      "kind": "pdf_page",
+      "page_start": 8,
+      "page_end": 8,
+      "block_start": 7,
+      "block_end": 7,
+      "bbox": [
+        68.0,
+        345.2080383300781,
+        526.7482299804688,
+        411.2920837402344
+      ]
+    },
+    "provenance": "production_parser"
+  },
+  {
+    "source_block_id": "v2:D08:b000012",
+    "ref": "v2:D08:b000012",
+    "document_id": "D08",
+    "document_version": "0720f8929496b4517a240d0647d15a63c76846e4900ffaa9e1a102a0c633ff68",
+    "text": "Máy mới được bảo hành 12 tháng; linh kiện thay thế được bảo hành 3 tháng. Người tiếp nhận đối chiếu thông tin giao nhận hoặc hồ sơ thay thế tương ứng với thiết bị, không lấy ngày khách gửi lại máy làm ngày bắt đầu một thời hạn mới. Nếu hồ sơ chưa rõ, ghi phần cần bổ sung và chuyển KTDV phối hợp làm rõ trước khi kết luận còn hay hết bảo hành.",
+    "location": {
+      "kind": "line_range",
+      "line_start": 23,
+      "line_end": 23
+    },
+    "provenance": "production_parser"
+  },
+  {
+    "source_block_id": "v2:D08:b000020",
+    "ref": "v2:D08:b000020",
+    "document_id": "D08",
+    "document_version": "0720f8929496b4517a240d0647d15a63c76846e4900ffaa9e1a102a0c633ff68",
+    "text": "Máy được đổi mới trong 7 ngày nếu lỗi do nhà sản xuất. KTDV kiểm tra nguyên nhân theo dấu hiệu và kết quả thử phù hợp, ghi rõ căn cứ trong hồ sơ. CSKH không cam kết đổi chỉ dựa trên thời điểm khách gọi hoặc ảnh một thông báo lỗi; cần đối chiếu cả điều kiện thời gian và nguyên nhân. Trường hợp đáp ứng điều kiện được chuyển xử lý đổi theo hồ sơ đã xác nhận.",
+    "location": {
+      "kind": "line_range",
+      "line_start": 36,
+      "line_end": 36
+    },
+    "provenance": "production_parser"
+  },
+  {
+    "source_block_id": "v2:D08:b000024",
+    "ref": "v2:D08:b000024",
+    "document_id": "D08",
+    "document_version": "0720f8929496b4517a240d0647d15a63c76846e4900ffaa9e1a102a0c633ff68",
+    "text": "Không bảo hành lỗi do sử dụng mực hoặc linh kiện không chính hãng. Kết luận cần nêu căn cứ liên hệ giữa vật tư, dấu hiệu và lỗi được kiểm tra. Việc khách đã dùng một vật tư khác không cho phép người tiếp nhận tự kết luận mọi hỏng hóc đều thuộc loại trừ; KTDV phải xác định phần lỗi đang được yêu cầu xử lý và thông tin chứng minh nguyên nhân liên quan.",
+    "location": {
+      "kind": "line_range",
+      "line_start": 44,
+      "line_end": 44
+    },
+    "provenance": "production_parser"
+  },
+  {
+    "source_block_id": "v2:D09:b000013",
+    "ref": "v2:D09:b000013",
+    "document_id": "D09",
+    "document_version": "4d81ee5f52667ad0fff4d60b5a7936bdac9f844be6ce4b31df05fce220227c23",
+    "text": "Tổng đài CSKH 1800-0000 (giả lập) hoạt động 07:30–20:00, kể cả thứ Bảy. Khách gửi email đến cskh@thienlam.example cần nêu tên đơn vị và thiết bị để nhân viên tra cứu. Ngoài khung tiếp nhận, email vẫn là nơi lưu yêu cầu; không suy từ thời điểm gửi thư thành cam kết kỹ thuật viên đến ngay.",
+    "location": {
+      "kind": "line_range",
+      "line_start": 25,
+      "line_end": 25
+    },
+    "provenance": "production_parser"
+  },
+  {
+    "source_block_id": "v2:D09:b000017",
+    "ref": "v2:D09:b000017",
+    "document_id": "D09",
+    "document_version": "4d81ee5f52667ad0fff4d60b5a7936bdac9f844be6ce4b31df05fce220227c23",
+    "text": "E-FD-12 là mã lỗi kéo giấy theo bảng mã tại SOP nhập xuất kho D06. CSKH ghi đúng mã và hỏi thêm tình trạng giấy, thời điểm lỗi; không tự kết luận phải thay cụm kéo. Nếu chưa an toàn để thao tác, khách giữ nguyên hiện trạng và chờ bộ phận KTDV hướng dẫn, tránh tự tháo máy.",
+    "location": {
+      "kind": "line_range",
+      "line_start": 33,
+      "line_end": 33
+    },
+    "provenance": "production_parser"
+  },
+  {
+    "source_block_id": "v2:D10:b000017",
+    "ref": "v2:D10:b000017",
+    "document_id": "D10",
+    "document_version": "1e2341ed35e8ea051ebbfa1689c2a59778acc6d49cdc9d904a44da0126209cac",
+    "text": "Đại diện bộ phận sử dụng đề xuất nâng ngưỡng Trưởng phòng tự duyệt từ dưới 10 triệu lên dưới 15 triệu đồng để giảm vòng trình với đơn nhỏ. Bà Nguyễn Thị Thu Hà đề nghị rà tác động tới kiểm soát ngân sách, cách xác định giá trị đơn và trách nhiệm đối chiếu báo giá trước khi trình phương án. Đây là đề xuất đang thảo luận, chưa ban hành và chưa có ngày hiệu lực.",
+    "location": {
+      "kind": "docx_block",
+      "block_start": 17,
+      "block_end": 17
+    },
+    "provenance": "production_parser"
+  },
+  {
+    "source_block_id": "v2:D10:b000019",
+    "ref": "v2:D10:b000019",
+    "document_id": "D10",
+    "document_version": "1e2341ed35e8ea051ebbfa1689c2a59778acc6d49cdc9d904a44da0126209cac",
+    "text": "Chủ trì giao HCNS phối hợp KT dự thảo phương án nâng ngưỡng, lấy ý kiến các bộ phận và trình cấp có thẩm quyền xem xét. Cuộc họp chưa thông qua việc sửa ma trận. Trong thời gian chờ văn bản mới, tiếp tục áp dụng 09/2026/QĐ-TL tại D04: dưới 10 triệu đồng thuộc Trưởng phòng; từ 10 đến 50 triệu đồng cần Trưởng phòng và Kế toán trưởng. Không lấy mức 15 triệu trong biên bản để duyệt đơn hiện tại.",
+    "location": {
+      "kind": "docx_block",
+      "block_start": 19,
+      "block_end": 19
+    },
+    "provenance": "production_parser"
+  },
+  {
+    "source_block_id": "v2:D10:b000029",
+    "ref": "v2:D10:b000029",
+    "document_id": "D10",
+    "document_version": "1e2341ed35e8ea051ebbfa1689c2a59778acc6d49cdc9d904a44da0126209cac",
+    "text": "Biên bản được đọc lại trước khi kết thúc; các bộ phận xác nhận nội dung việc được giao. Phần nâng ngưỡng vẫn mang trạng thái đề xuất. Việc ký xác nhận biên bản chứng minh nội dung cuộc họp đã được ghi nhận, không đồng nghĩa với ban hành quy định mua hàng mới.",
+    "location": {
+      "kind": "docx_block",
+      "block_start": 29,
+      "block_end": 29
+    },
+    "provenance": "production_parser"
+  },
+  {
+    "source_block_id": "v2:D11:b000008",
+    "ref": "v2:D11:b000008",
+    "document_id": "D11",
+    "document_version": "08dc9d5e0f43e3b4f9e8883dc6fdc21f71715df793c492d4cbb3a24d1457fe1a",
+    "text": "- Password phai doi moi 90 ngay, toi thieu 12 ky tu. Chon passphrase de nho nhung kho doan; khong lay ten phong ban hay ma may lam mat khau. Khong gui password qua chat de nho nguoi khac dang nhap giup.",
+    "location": {
+      "kind": "line_range",
+      "line_start": 15,
+      "line_end": 15
+    },
+    "provenance": "production_parser"
+  },
+  {
+    "source_block_id": "v2:D11:b000009",
+    "ref": "v2:D11:b000009",
+    "document_id": "D11",
+    "document_version": "08dc9d5e0f43e3b4f9e8883dc6fdc21f71715df793c492d4cbb3a24d1457fe1a",
+    "text": "- Bat MFA cho email cong ty. Khi dang nhap, chi approve yeu cau do chinh minh vua thuc hien. Neu dien thoai hien len request la thi tu choi va bao IT, ke ca khi nguoi goi tu nhan la support. Ma OTP va recovery code khong gui cho bat ky ai.",
+    "location": {
+      "kind": "line_range",
+      "line_start": 17,
+      "line_end": 17
+    },
+    "provenance": "production_parser"
+  },
+  {
+    "source_block_id": "v2:D11:b000010",
+    "ref": "v2:D11:b000010",
+    "document_id": "D11",
+    "document_version": "08dc9d5e0f43e3b4f9e8883dc6fdc21f71715df793c492d4cbb3a24d1457fe1a",
+    "text": "- Truy cap ERP tu ngoai van phong phai qua VPN. Ket noi VPN cong ty truoc roi moi mo ERP; khong dung cong cu VPN mien phi tu cai de thay the. Neu VPN loi thi gui thoi diem va noi dung thong bao, khong nho nguoi o van phong dang nhap ho de xu ly tam.",
+    "location": {
+      "kind": "line_range",
+      "line_start": 19,
+      "line_end": 19
+    },
+    "provenance": "production_parser"
+  },
+  {
+    "source_block_id": "v2:D11:b000013",
+    "ref": "v2:D11:b000013",
+    "document_id": "D11",
+    "document_version": "08dc9d5e0f43e3b4f9e8883dc6fdc21f71715df793c492d4cbb3a24d1457fe1a",
+    "text": "- Khi doi dien thoai hoac mat thiet bi MFA, lien he IT de xac minh va dang ky lai theo huong dan. Khong tat MFA truoc roi de quen bat lai. Viec cap lai quyen can dung chu tai khoan; IT khong yeu cau anh chi doc mat khau hien tai qua dien thoai.",
+    "location": {
+      "kind": "line_range",
+      "line_start": 25,
+      "line_end": 25
+    },
+    "provenance": "production_parser"
+  },
+  {
+    "source_block_id": "v2:D12:b000010",
+    "ref": "v2:D12:b000010",
+    "document_id": "D12",
+    "document_version": "9dcb6831eb50b21fc3574faa75ac0151ca73d175dbf691413fbc8cd9a39d8e1e",
+    "text": "Bảng giá áp dụng cho tiền công sửa chữa theo yêu cầu đối với máy in, máy photocopy và máy chiếu do Thiên Lam tiếp nhận trong năm 2026. Đơn giá tại Điều 2 là tiền công cho một thiết bị trong một lần xử lý thuộc nhóm ghi trong bảng, chưa bao gồm thuế và linh kiện. KTDV xác định nhóm sau khi kiểm tra; CSKH không ghép nhiều dòng chỉ vì khách mô tả nhiều dấu hiệu.",
+    "location": {
+      "kind": "pdf_page",
+      "page_start": 1,
+      "page_end": 1,
+      "block_start": 10,
+      "block_end": 10,
+      "bbox": [
+        68.0,
+        253.80799865722656,
+        526.7958984375,
+        306.6920471191406
+      ]
+    },
+    "provenance": "production_parser"
+  },
+  {
+    "source_block_id": "v2:D12:b000011",
+    "ref": "v2:D12:b000011",
+    "document_id": "D12",
+    "document_version": "9dcb6831eb50b21fc3574faa75ac0151ca73d175dbf691413fbc8cd9a39d8e1e",
+    "text": "Đối với máy có hợp đồng bảo trì, phải đối chiếu D07 trước khi báo giá. Công việc đã thuộc phí dịch vụ định kỳ không thu lặp tiền công theo bảng này. Hạng mục ngoài phạm vi hợp đồng được nêu riêng, có xác nhận của khách về phạm vi và giá trước khi thực hiện. Bảng giá không thay điều kiện bảo hành trong D08.",
+    "location": {
+      "kind": "pdf_page",
+      "page_start": 1,
+      "page_end": 1,
+      "block_start": 11,
+      "block_end": 11,
+      "bbox": [
+        68.0,
+        313.6080627441406,
+        526.7239990234375,
+        366.4920959472656
+      ]
+    },
+    "provenance": "production_parser"
+  },
+  {
+    "source_block_id": "v2:D12:b000014",
+    "ref": "v2:D12:b000014",
+    "document_id": "D12",
+    "document_version": "9dcb6831eb50b21fc3574faa75ac0151ca73d175dbf691413fbc8cd9a39d8e1e",
+    "text": "Máy in đơn năng A4: xử lý cơ cấu kéo giấy | máy/lần | 250.000",
+    "location": {
+      "kind": "pdf_page",
+      "page_start": 1,
+      "page_end": 1,
+      "block_start": 14,
+      "block_end": 14,
+      "bbox": [
+        68.24999936421712,
+        423.2001190185547,
+        526.7499491373698,
+        447.90016174316406
+      ],
+      "table": 1,
+      "row_start": 2,
+      "row_end": 2
+    },
+    "provenance": "production_parser"
+  },
+  {
+    "source_block_id": "v2:D12:b000015",
+    "ref": "v2:D12:b000015",
+    "document_id": "D12",
+    "document_version": "9dcb6831eb50b21fc3574faa75ac0151ca73d175dbf691413fbc8cd9a39d8e1e",
+    "text": "Máy in đa chức năng A4: xử lý cơ cấu kéo giấy | máy/lần | 350.000",
+    "location": {
+      "kind": "pdf_page",
+      "page_start": 1,
+      "page_end": 1,
+      "block_start": 15,
+      "block_end": 15,
+      "bbox": [
+        68.24999936421712,
+        447.90016174316406,
+        526.7499491373698,
+        472.60020446777344
+      ],
+      "table": 1,
+      "row_start": 3,
+      "row_end": 3
+    },
+    "provenance": "production_parser"
+  },
+  {
+    "source_block_id": "v2:D12:b000026",
+    "ref": "v2:D12:b000026",
+    "document_id": "D12",
+    "document_version": "9dcb6831eb50b21fc3574faa75ac0151ca73d175dbf691413fbc8cd9a39d8e1e",
+    "text": "Khách còn hợp đồng bảo trì hiệu lực được giảm 10% tiền công cơ bản đối với công việc ngoài phạm vi phí định kỳ. Chiết khấu không áp dụng cho linh kiện và không giảm phần phụ phí ngoài giờ. Khi phát sinh cả hai, tổng tiền công bằng 90% tiền công cơ bản cộng phụ phí 30% tính trên tiền công cơ bản, chưa tính thuế. Không áp dụng chiết khấu lần nữa cho công việc đã nằm trong hợp đồng.",
+    "location": {
+      "kind": "pdf_page",
+      "page_start": 2,
+      "page_end": 2,
+      "block_start": 6,
+      "block_end": 6,
+      "bbox": [
+        68.0,
+        274.2080078125,
+        526.760009765625,
+        340.29205322265625
+      ]
+    },
+    "provenance": "production_parser"
+  },
+  {
+    "source_block_id": "v2:D12:b000027",
+    "ref": "v2:D12:b000027",
+    "document_id": "D12",
+    "document_version": "9dcb6831eb50b21fc3574faa75ac0151ca73d175dbf691413fbc8cd9a39d8e1e",
+    "text": "Ví dụ: xử lý cơ cấu kéo giấy của máy in đơn năng A4 có tiền công cơ bản 250.000 đồng. Nếu khách đủ điều kiện chiết khấu và công việc thực hiện ngoài giờ, tiền công sau chiết khấu là 225.000 đồng, phụ phí là 75.000 đồng, tổng 300.000 đồng trước thuế, chưa gồm linh kiện. Ví dụ chỉ minh họa phép tính; hồ sơ vẫn phải xác định đúng thiết bị, lịch làm và tình trạng hợp đồng.",
+    "location": {
+      "kind": "pdf_page",
+      "page_start": 2,
+      "page_end": 2,
+      "block_start": 7,
+      "block_end": 7,
+      "bbox": [
+        68.0,
+        347.20806884765625,
+        526.8679809570312,
+        413.2921142578125
+      ]
+    },
+    "provenance": "production_parser"
+  },
+  {
+    "source_block_id": "v2:D13:seed:1:row:-",
+    "ref": "v2:D13:seed:1:row:-",
+    "document_id": "D13",
+    "document_version": "ab5eed9de673f4b00e84cae051f1d142fcf2e7a8bd27fa48119f8b621473adfd",
+    "text": "Ngày 12/10/2026, tại trụ sở Thiên Lam, bên giao là ông Võ Thành Nhân, Trưởng kho HCM; bên nhận là ông Đặng Minh Tuấn, Trưởng phòng KTDV. Thiết bị được bàn giao nội bộ để bố trí máy dự phòng phục vụ bảo trì, không phải giao dịch bán máy.",
+    "location": {
+      "kind": "pdf_page",
+      "page_start": 1,
+      "page_end": 1
+    },
+    "provenance": "author_seed_pending_visual_human_review_not_ocr"
+  },
+  {
+    "source_block_id": "v2:D13:seed:3:row:1",
+    "ref": "v2:D13:seed:3:row:1",
+    "document_id": "D13",
+    "document_version": "ab5eed9de673f4b00e84cae051f1d142fcf2e7a8bd27fa48119f8b621473adfd",
+    "text": "Mã thiết bị | TL-PR-026",
+    "location": {
+      "kind": "pdf_page",
+      "page_start": 1,
+      "page_end": 1
+    },
+    "provenance": "author_seed_pending_visual_human_review_not_ocr"
+  },
+  {
+    "source_block_id": "v2:D13:seed:3:row:3",
+    "ref": "v2:D13:seed:3:row:3",
+    "document_id": "D13",
+    "document_version": "ab5eed9de673f4b00e84cae051f1d142fcf2e7a8bd27fa48119f8b621473adfd",
+    "text": "Serial giả lập | TL-SIM-000026",
+    "location": {
+      "kind": "pdf_page",
+      "page_start": 1,
+      "page_end": 1
+    },
+    "provenance": "author_seed_pending_visual_human_review_not_ocr"
+  },
+  {
+    "source_block_id": "v2:D13:seed:3:row:5",
+    "ref": "v2:D13:seed:3:row:5",
+    "document_id": "D13",
+    "document_version": "ab5eed9de673f4b00e84cae051f1d142fcf2e7a8bd27fa48119f8b621473adfd",
+    "text": "Phụ kiện | 01 dây nguồn; 01 cáp USB",
+    "location": {
+      "kind": "pdf_page",
+      "page_start": 1,
+      "page_end": 1
+    },
+    "provenance": "author_seed_pending_visual_human_review_not_ocr"
+  },
+  {
+    "source_block_id": "v2:D13:seed:4:row:-",
+    "ref": "v2:D13:seed:4:row:-",
+    "document_id": "D13",
+    "document_version": "ab5eed9de673f4b00e84cae051f1d142fcf2e7a8bd27fa48119f8b621473adfd",
+    "text": "Máy khởi động được, vỏ có vết xước nhẹ bên trái, chưa ghi nhận lỗi khi in trang thử. Bên nhận đối chiếu serial và phụ kiện trên bảng trước khi ký; không dùng mô tả máy mới để thay tình trạng thực tế.",
+    "location": {
+      "kind": "pdf_page",
+      "page_start": 1,
+      "page_end": 1
+    },
+    "provenance": "author_seed_pending_visual_human_review_not_ocr"
+  },
+  {
+    "source_block_id": "v2:D14:seed:1:row:-",
+    "ref": "v2:D14:seed:1:row:-",
+    "document_id": "D14",
+    "document_version": "8a62eb94c98e46b29d9417490a5c50c386d960eb314f2121afef51c69d7f084e",
+    "text": "Phiếu được điền mô phỏng ngày 22/10/2026, gửi Phòng Kế toán để kiểm tra hồ sơ. Nội dung dưới đây là thông tin người đề nghị kê khai, chưa phải xác nhận chi tiền. Ngày hiệu lực của phiếu là ngày lập để theo dõi hồ sơ, không thay ngày duyệt thanh toán.",
+    "location": {
+      "kind": "pdf_page",
+      "page_start": 1,
+      "page_end": 1
+    },
+    "provenance": "author_seed_pending_visual_human_review_not_ocr"
+  },
+  {
+    "source_block_id": "v2:D14:seed:2:row:1",
+    "ref": "v2:D14:seed:2:row:1",
+    "document_id": "D14",
+    "document_version": "8a62eb94c98e46b29d9417490a5c50c386d960eb314f2121afef51c69d7f084e",
+    "text": "Biểu mẫu | BM-KT-04",
+    "location": {
+      "kind": "pdf_page",
+      "page_start": 1,
+      "page_end": 1
+    },
+    "provenance": "author_seed_pending_visual_human_review_not_ocr"
+  },
+  {
+    "source_block_id": "v2:D14:seed:2:row:2",
+    "ref": "v2:D14:seed:2:row:2",
+    "document_id": "D14",
+    "document_version": "8a62eb94c98e46b29d9417490a5c50c386d960eb314f2121afef51c69d7f084e",
+    "text": "Người đề nghị | Đặng Minh Tuấn",
+    "location": {
+      "kind": "pdf_page",
+      "page_start": 1,
+      "page_end": 1
+    },
+    "provenance": "author_seed_pending_visual_human_review_not_ocr"
+  },
+  {
+    "source_block_id": "v2:D14:seed:2:row:3",
+    "ref": "v2:D14:seed:2:row:3",
+    "document_id": "D14",
+    "document_version": "8a62eb94c98e46b29d9417490a5c50c386d960eb314f2121afef51c69d7f084e",
+    "text": "Bộ phận | KTDV",
+    "location": {
+      "kind": "pdf_page",
+      "page_start": 1,
+      "page_end": 1
+    },
+    "provenance": "author_seed_pending_visual_human_review_not_ocr"
+  },
+  {
+    "source_block_id": "v2:D14:seed:2:row:4",
+    "ref": "v2:D14:seed:2:row:4",
+    "document_id": "D14",
+    "document_version": "8a62eb94c98e46b29d9417490a5c50c386d960eb314f2121afef51c69d7f084e",
+    "text": "Nội dung chi | Tiền công sửa máy in dự phòng TL-PR-026",
+    "location": {
+      "kind": "pdf_page",
+      "page_start": 1,
+      "page_end": 1
+    },
+    "provenance": "author_seed_pending_visual_human_review_not_ocr"
+  },
+  {
+    "source_block_id": "v2:D14:seed:2:row:5",
+    "ref": "v2:D14:seed:2:row:5",
+    "document_id": "D14",
+    "document_version": "8a62eb94c98e46b29d9417490a5c50c386d960eb314f2121afef51c69d7f084e",
+    "text": "Số tiền đề nghị | 750.000 đồng",
+    "location": {
+      "kind": "pdf_page",
+      "page_start": 1,
+      "page_end": 1
+    },
+    "provenance": "author_seed_pending_visual_human_review_not_ocr"
+  },
+  {
+    "source_block_id": "v2:D14:seed:2:row:6",
+    "ref": "v2:D14:seed:2:row:6",
+    "document_id": "D14",
+    "document_version": "8a62eb94c98e46b29d9417490a5c50c386d960eb314f2121afef51c69d7f084e",
+    "text": "Hồ sơ kèm theo | 03 chứng từ",
+    "location": {
+      "kind": "pdf_page",
+      "page_start": 1,
+      "page_end": 1
+    },
+    "provenance": "author_seed_pending_visual_human_review_not_ocr"
+  },
+  {
+    "source_block_id": "v2:D14:seed:4:row:-",
+    "ref": "v2:D14:seed:4:row:-",
+    "document_id": "D14",
+    "document_version": "8a62eb94c98e46b29d9417490a5c50c386d960eb314f2121afef51c69d7f084e",
+    "text": "Người đề nghị xác nhận nội dung kê khai và chuyển chứng từ gốc cho KT đối chiếu. Kế toán kiểm tra khoản chi, chứng từ và thẩm quyền trước khi trình duyệt. Phiếu đang chờ kiểm tra, chưa duyệt và chưa thanh toán; không dùng chữ ký người đề nghị làm căn cứ khẳng định tiền đã được chi.",
+    "location": {
+      "kind": "pdf_page",
+      "page_start": 1,
+      "page_end": 1
+    },
+    "provenance": "author_seed_pending_visual_human_review_not_ocr"
+  }
+]

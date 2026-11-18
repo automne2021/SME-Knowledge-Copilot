@@ -113,6 +113,25 @@ Mỗi đợt mở **phiên Codex mới** và đọc lại toàn bộ [spec corpu
 - Draft 60–80 câu kèm gold evidence (span) và dùng mapping tool hiện có để gắn chunk. Lấy đáp án và vị trí từ **fact registry** (spec mục 3); mỗi câu ghi mã fact.
 - Xuất gói review (CSV hoặc markdown) cho người duyệt. **Dừng ở đây**, chờ người dùng duyệt.
 
+**Contract tooling draft đã chốt 18/11/2026 (phương án 1, người dùng xác nhận):**
+
+Trạng thái: có đủ gói draft/review; **chưa đóng T3** vì backend full lỗi test deletion hai lần.
+Xem [report và giới hạn](../eval-v2-draft-20261118.md); không tự tính thành task xong.
+
+- Tool riêng `eval/build_questions_v2.py`, seed `eval/seeds/questions_v2.json`, output
+  `eval/datasets/draft-v2/`; tái sử dụng validator từng câu và `map_quote`, giữ luồng v1.
+- 72 câu, mỗi slice 8; `fact_ids` khóa fact dùng cho đáp án, `history_fact_ids` ghi fact trong
+  history, `related_fact_ids` ở unanswerable chỉ ghi chủ đề gần, không gán gold giả.
+- Text gold map tới block/location thật và kiểm tra đủ content coverage qua chunk; bảng DOCX
+  giữ row/table thay vì số trang giả. Scan chỉ có gold từ author seed trên trang ảnh 1, nhãn
+  `pending_ocr`, không parser spans/chunks; không đưa seed text vào ingestion để lách OCR.
+- Split nhóm theo family, fact (kể cả history), block parser và trang scan; chọn gần 40/60,
+  ưu tiên đủ slice hai phía, giữ ít nhất một họ unanswerable mỗi split. Không tune trên test2.
+- Worksheet + hai CSV độc lập + CSV kết luận đều pending; người duyệt viết lại ≥30% (22/72)
+  câu, ghi bất đồng/lý do. Builder preflight mọi file, không ghi đè phiếu đã sửa.
+- Đây là gói draft có manifest riêng, chưa tương thích publisher/whole-package validator v1;
+  T4 áp dụng review/remap/publish sau xác nhận riêng. Chi tiết: [eval README](../../eval/README.md#gói-draft-câu-hỏi-v2--01-t3).
+
 ### T4 — Publish snapshot v2 sau khi người duyệt xong
 
 - Publish bằng `eval/publish_reviewed.py` (mở rộng nếu cần) ra `eval/snapshots/reviewed-v2`. Lưu hash; snapshot là bất biến.
