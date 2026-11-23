@@ -154,16 +154,37 @@ Lưu ý môi trường:
 - Multi-tenant thật, SSO, billing.
 - Đưa lại STT/meeting/proposal của hướng Operations cũ.
 
+### 4.8. Hàng đợi hiện tại (cập nhật 23/11/2026)
+
+Người lập plan sửa mục này khi thứ tự thay đổi. Codex đọc mục này ở mọi task và **không tự nhảy sang việc kế tiếp**.
+
+1. **01-T3: chỉ đóng gate backend — đã đóng 23/11/2026 trên nhánh eval.**
+   - Gate fail trước đây do `test_late_upsert_after_delete_is_not_published_and_is_reconciled`, đã sửa ở 00-T5 trên `main` (`7113e2c`).
+   - Đã merge `main` (`daabe26`) vào nhánh `feat/01-eval-v2` từ `96e0a11` (chưa push), giải xung đột bảng trạng thái mục 5 và `KNOWLEDGE.md` bằng cách giữ cả hai phía.
+   - Chạy lại backend full và eval full, cập nhật [report draft](../eval-v2-draft-20261118.md) và bảng trạng thái (01 = 5/7).
+   - Không sửa câu hỏi, worksheet hay phiếu duyệt.
+   - Kết quả: backend 418/418, eval 464/464, Ruff đạt; 01 = 5/7. Xem [cập nhật đóng gate](../eval-v2-draft-20261118.md#23112026--đóng-gate-backend-01-t3). Dừng chờ người duyệt nhãn, không tự làm T4.
+2. **Người dùng duyệt nhãn** (Nhân: `reviewer-a.csv`, Vy: `reviewer-b.csv`, độc lập).
+   - **Codex không điền, không gợi ý đáp án vào phiếu**, không chạy T4 khi phiếu còn `pending`.
+3. **01-T4 → 01-T5 → 02-T1 … 02-T5**, mỗi task một đợt xác nhận.
+4. **Dọn legacy** (nhóm C/A/B trong [kiểm kê](../legacy-inventory-20261120.md)): chỉ làm khi người dùng giao rõ; chưa có mã task.
+
+**Lưu ý chung:**
+- Mã KNOWLEDGE tiếp theo: **K-124** (nhánh eval đã dùng K-123 cho đợt đóng gate T3 ngày 23/11).
+  - `main` đã dùng tới K-122 (trống K-114). Nhánh eval dùng K-114, nên khi merge giữ nguyên, không đánh số lại.
+- Hộp xác nhận phá hủy (xóa) mới phải truyền `initialFocus` vào nút **Hủy** của `Dialog` (00-T2, K-121); hộp nhập liệu giữ mặc định.
+- Số test trên `main` 20/11: backend 418, frontend 79. Nhánh eval kiểm chứng lại backend 418 và eval 464 ngày 23/11; không chạy lại frontend trong đợt gate backend.
+
 ## 5. Bảng trạng thái
 
 Codex cập nhật bảng này ở cuối mỗi task. Tiến độ roadmap tính riêng, **không** trộn vào % của M1 trong PLAN.
 
 | # | Tính năng | Task xong / tổng | Trạng thái | Nhánh | Report |
 |---|---|---|---|---|---|
-| 00 | [Dọn nợ kỹ thuật](00-housekeeping.md) | 2/4 | T1, T4 xong; T2–T3 chưa bắt đầu | `feat/00-housekeeping` | [00-T1 — Heartbeat](../housekeeping-20261115.md#00-t1--ổn-định-test-heartbeat), [00-T4 — GIF demo](../housekeeping-20261115.md) |
-| 01 | [Mở rộng eval](01-eval-expansion.md) ([spec corpus](01-corpus-v2-spec.md)) | 4/7 | T1, T2a, T2b, T2c xong; T3 có gói draft/review, chưa đạt gate backend; T4–T5 chưa bắt đầu | `feat/01-eval-v2` | [01-T1 — Schema v2](../eval-v2-20261115.md), [01-T2a — Corpus](../corpus-v2-20261115.md), [01-T2b — Văn bản dài và Markdown](../corpus-v2-20261115.md#01-t2b--d01-d06-d07-d08), [01-T2c — Chốt 14 tài liệu](../corpus-v2-20261115.md#01-t2c--d09d14-chốt-corpus), [01-T3 — Draft chờ gate backend](../eval-v2-draft-20261118.md) |
+| 00 | [Dọn nợ kỹ thuật](00-housekeeping.md) | 5/5 | Xong (T1–T5); dọn legacy theo [kiểm kê](../legacy-inventory-20261120.md) chờ người dùng quyết | `feat/00-housekeeping` | [00-T1 — Heartbeat](../housekeeping-20261115.md#00-t1--ổn-định-test-heartbeat), [00-T4 — GIF demo](../housekeeping-20261115.md) |
+| 01 | [Mở rộng eval](01-eval-expansion.md) ([spec corpus](01-corpus-v2-spec.md)) | 5/7 | T1, T2a, T2b, T2c, T3 xong; gate backend/eval đạt 23/11; T4 chờ người duyệt nhãn, T5 chưa bắt đầu | `feat/01-eval-v2` | [01-T1 — Schema v2](../eval-v2-20261115.md), [01-T2a — Corpus](../corpus-v2-20261115.md), [01-T2b — Văn bản dài và Markdown](../corpus-v2-20261115.md#01-t2b--d01-d06-d07-d08), [01-T2c — Chốt 14 tài liệu](../corpus-v2-20261115.md#01-t2c--d09d14-chốt-corpus), [01-T3 — Draft và đóng gate](../eval-v2-draft-20261118.md#23112026--đóng-gate-backend-01-t3) |
 | 02 | [Hybrid search](02-hybrid-search-reranker.md) | 0/5 | Chưa bắt đầu | — | — |
-| 03 | [Thư mục](03-folders-scoped-qa.md) | 0/4 | Chưa bắt đầu | — | — |
+| 03 | [Thư mục](03-folders-scoped-qa.md) | 4/4 | Xong. T1–T4 kiểm chứng tự động; người dùng kiểm tra UI trên trình duyệt 20/11 (tạm ổn); DB development đã migrate lên `20261118_folders` | `feat/03-folders` | [03-T1 — Schema và API](../folders-20261118.md), [03-T2 — Gán tài liệu](../folders-20261119.md), [03-T3 — Search/chat scope](../folders-20261119.md#03-t3--lọc-theo-thư-mục-khi-search-và-chat), [03-T4 — UI](../folders-20261119.md#03-t4--ui-thư-mục-tài-liệu-và-phạm-vi-hỏi-đáp) |
 | 04 | [Retrieval nhận biết bảng](04-table-aware-retrieval.md) | 0/3 | Chưa bắt đầu | — | — |
 | 05 | [Stream tiến độ](05-streaming-progress.md) | 0/3 | Chưa bắt đầu | — | — |
 | 06 | [Hỏi nối tiếp](06-follow-up-questions.md) | 0/4 | Chưa bắt đầu | — | — |

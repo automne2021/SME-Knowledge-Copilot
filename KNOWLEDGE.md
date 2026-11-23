@@ -68,6 +68,8 @@ POST /chat/query ─► kiểm tra chủ phiên, idempotency (client_request_id)
 **Cách làm trong project**
 - **Upload (K-043):** stream theo khối 64 KiB, giới hạn tổng bytes và bytes file (Starlette `max_part_size` chỉ giới hạn field không phải file). Kiểm extension + MIME + chữ ký file. Hash SHA-256 trên bytes gốc, lưu theo UUID. Partial unique index `(workspace, sha256)` chặn trùng kể cả khi hai request đồng thời → đúng 1 response 202 và 1 response 409. Dedup theo workspace (không toàn cục, tránh lộ tài liệu của workspace khác).
 - **File + SQL (K-044):** ghi file trước, rồi document → revision → job, chỉ trả 202 sau commit. Rollback thì xóa file; mất xác nhận commit thì đọc lại để quyết định giữ hay dọn; DB không trả lời được thì giữ file và log ID để đối soát.
+- **Upload vào thư mục (K-116, 19/11/2026):** multipart nhận thêm một `folder_id` UUID tùy chọn; đăng ký kiểm tra workspace và giữ khóa folder tới commit trong cùng transaction document/revision/job. Lỗi scope sau khi lưu stream đi qua đường dọn file hiện hữu; dedup vẫn theo hash/workspace nên upload trùng ở thư mục khác không âm thầm chuyển tài liệu. Giữ giới hạn tổng request, bytes file và số part, không nhận identity từ form. [API](backend/app/api/uploads.py), [service](backend/app/services/uploads.py), [test](backend/tests/test_document_folders.py).
+- **Hồi quy caller eval (K-116):** eval gọi trực tiếp `register_upload`, vì vậy T2 chạy cả suite eval với inference giả. Hai fixture SQL còn pin revision `20261103_rag04` trước T1 nên assertion thất bại khi migrate lên `20261118_folders`; cập nhật đúng revision đã duyệt, giữ kiểm tra schema/cleanup thay vì bỏ assertion hoặc hạ schema để làm test xanh. Không đổi evaluator, nhãn hay metric AI. [Capture SQL](eval/tests/test_runtime_capture_sql.py), [final runner SQL](eval/tests/test_final_runner_sql.py), [kết quả](docs/folders-20261119.md).
 - **Parser (K-045):** PyMuPDF 1.28.2, python-docx 1.2.0. Chuẩn hóa hẹp: NFC, gộp khoảng trắng, soft hyphen `U+00AD` → `-` (bug thật: `BM­09`, K-023). Offset tính theo code point trên text đã chuẩn hóa. DOCX không bịa số trang. Giới hạn: 200 trang, 2.000 entry ZIP / 100 MiB (chống ZIP bomb), 2 triệu ký tự, 20.000 block, 5.000 chunk. PDF không có chữ → `needs_ocr`. Parser chạy trong **subprocess** với timeout 60 s vì timeout bằng thread không dừng được code C bị treo. Bảng PDF có kẻ khung và bảng DOCX được tách theo hàng, giữ header.
 - **Chunking (K-003, K-046):** tách theo cấu trúc rồi giới hạn 350 token tính cả `passage: `, heading và special token; overlap 50; không gộp xuyên trang hay xuyên heading; cắt ở ranh giới từ. Header lặp lại mang `role=context`, nội dung mang `role=content`. Ví dụ vì sao cần: tách "giảm tối đa 5%" khỏi "trừ khi có phê duyệt" làm câu trả lời mất điều kiện.
 
@@ -94,6 +96,7 @@ POST /chat/query ─► kiểm tra chủ phiên, idempotency (client_request_id)
 - **Model (K-029, K-050):** `intfloat/multilingual-e5-small`, 384 chiều, revision `614241f6…`, fingerprint SHA-256 của 6 file, `trust_remote_code=False`, chỉ đọc cache local (thiếu cache là lỗi, không tự tải). Mean pooling theo attention mask rồi chuẩn hóa L2. `truncation=False`: input > 512 token bị từ chối (để không âm thầm cắt mất điều kiện). Chạy trong một child process lâu dài; timeout 120 s mỗi batch thì kill. Vector NaN, toàn 0 hoặc sai chiều bị từ chối trước khi vào Qdrant. Fingerprint gồm cả pooling/prefix/dtype: hai model cùng 384 chiều vẫn là hai không gian khác nhau.
 - **PostgreSQL là nguồn sự thật, Qdrant chỉ tìm ứng viên (K-004):** payload Qdrant chỉ chứa ID; text, tên file, vị trí lấy từ SQL.
 - **Hai lớp lọc (K-055):** Qdrant lọc workspace + generation + index version; sau đó SQL đọc lại ứng viên để kiểm `ready`/active/lifecycle hiện tại. Nếu chỉ lọc sau retrieval, vector cũ hoặc ngoài quyền có thể chiếm hết suất ứng viên.
+- **Phạm vi thư mục (K-117, 03-T3):** SQL xác minh toàn bộ folder thuộc workspace rồi resolve document ready trong hợp các folder, giao với document IDs tường minh. Giữ validation lifecycle của document IDs trước khi lấy giao; scope sai không bị che bởi kết quả rỗng. Gửi generation đã resolve vào bộ lọc Qdrant, không nhân bản folder payload hoặc reindex khi chuyển thư mục. Query mới đọc lại SQL; snapshot không phải quyền truy cập theo folder. [Retrieval](backend/app/services/retrieval.py), [test tích hợp](backend/tests/test_folder_scope.py).
 - **Tham số:** candidate 20, top 5, cosine, **không có ngưỡng score**. Transaction đọc/auth kết thúc trước khi gọi model hay Qdrant. Model nạp lazy khi có tài liệu hợp lệ; đang bận thì trả 429 thay vì xếp hàng vô hạn.
 - **Mã lỗi theo scope:** ID ngoài quyền hoặc không tồn tại → 404; tài liệu của mình chưa ready → 409; đang xóa → 410; lỗi kỹ thuật → 503 `retrieval_unavailable`.
 - **Mở nguồn an toàn (K-057):** kiểm workspace/status trước khi đọc file; chỉ phục vụ revision active; PDF trả bytes gốc, TXT/MD trả `text/plain` + `nosniff`, DOCX trả text đã trích; `no-store`, CSP sandbox, tên file được làm sạch, path phải nằm trong storage root; checksum sai hay file mất → 410.
@@ -122,6 +125,7 @@ POST /chat/query ─► kiểm tra chủ phiên, idempotency (client_request_id)
 - **Repair tối đa 1 lần** trên cùng context; sai lần hai → 502. **Không** xóa citation sai rồi giữ kết luận (kết luận khi đó mất chứng cứ).
 - **Deadline và lỗi (K-065, K-105):** HTTPX timeout theo phase không chặn tổng thời gian, nên bọc `asyncio.timeout`. Mỗi lời gọi tối đa **60 s** (trước 13/11 là 120 s), cả câu hỏi tối đa 150 s. Lỗi kỹ thuật → 503/504, chỉ thiếu bằng chứng thật mới là `insufficient_evidence` (200). Lỗi provider giữ mã `model_unavailable` kèm `details.reason`: `quota` (429), `overloaded` (5xx), `rejected` (4xx khác), `network`. Không tự retry.
 - **Idempotency và đồng thời (K-064):** hash gồm câu hỏi đã trim + session + filter + mode + top-k; unique `(session, client_request_id)`; partial unique cho run đang chạy → mỗi session tối đa 1 câu đang chạy. Không giữ lock khi gọi model. Lúc publish: khóa tài liệu theo thứ tự UUID, kiểm tra lại, ghi message + citations + completed trong 1 transaction. Mất xác nhận commit thì replay tìm thấy kết quả đã lưu, không gọi model lần hai.
+- **Folder snapshot/replay (K-117):** hash thêm tập folder đã sắp xếp; chỉ thêm khi không rỗng để request cũ vẫn replay sau cập nhật. Config giữ `filters` cũ, thêm `folder_ids` và `resolved_document_ids` từ retrieval thành công, kể cả scope rỗng; ID đã resolve không phải final hits. Replay không resolve lại folder vì di chuyển là metadata, chưa phải đổi quyền; nguồn vẫn được revalidate theo ready/revision/generation/deletion như trước. Thay hash của cả request không chọn folder sẽ phá retry run cũ; lưu folder ở Qdrant sẽ tạo bài toán đồng bộ chưa cần. [Chat](backend/app/services/chat.py), [contract](SME_Knowledge_Copilot_RAG_Specification.md#88-session-query-run-và-câu-hỏi-nối-tiếp).
 - **Prompt injection (K-099):** tài liệu được bao bằng delimiter, model không có công cụ. Khi test, phải **chứng minh nội dung tấn công thực sự nằm trong context gửi đi** trước khi kết luận model "đã bỏ qua" nó.
 
 **Tự kiểm tra**
@@ -146,6 +150,7 @@ POST /chat/query ─► kiểm tra chủ phiên, idempotency (client_request_id)
 - **Retry (K-052):** tối đa 3 lần, backoff mũ 5 s → 60 s có jitter; chỉ lỗi tạm thời tự retry (lỗi parse, OCR, config là vĩnh viễn); admin retry thủ công khi `retryable=true`. Sweeper mỗi 60 s dọn generation không active và không được trích dẫn, sau thời gian chờ ≥ 1 giờ.
 - **Ràng buộc ở DB (K-038):** partial unique chặn upload trùng, 2 job active cùng loại, 2 câu hỏi chạy cùng session; composite FK ép scope (người tạo + workspace, revision + document). DB **không** chứng minh được đủ vector hay text đúng; phần đó do manifest và kiểm tra.
 - **Cleanup sau xóa (K-070):** dùng lại lease/heartbeat/backoff; xóa vector theo filter `workspace AND document` với `wait=true` rồi kiểm tra rỗng; xóa file kiểm path chuẩn, từ chối symlink. Sweeper xóa lại vector của tài liệu đã xóa để xử lý upsert đến muộn: lease không hủy được một HTTP request đã rời process.
+- **Đồng bộ test late-upsert (K-116, bổ sung được duyệt 19/11/2026):** test cũ chạy cleanup ngay sau delete trong khi heartbeat cũ có thể đang giữ khóa document; `SKIP LOCKED` được phép bỏ qua row và trả None, nên claim lần đầu không phải bảo đảm. Test nay chờ Event khi `touch` đã ném `LeaseLost` ra ngoài SQL session trước khi cleanup; vẫn giữ upsert bị chặn, worker mất lease và reconciliation xóa late points. Không thay production queue/timeout, không thêm sleep hoặc retry che lỗi. Chưa chọn tắt heartbeat vì sẽ mất tình huống concurrency cần kiểm chứng. [Test](backend/tests/test_deletion.py), [kết quả và giới hạn](docs/folders-20261119.md).
 
 **Vì sao, đã loại gì:** FastAPI `BackgroundTasks` không bền qua restart; Redis/Celery thêm hạ tầng chưa cần; distributed transaction vượt khả năng hạ tầng.
 
@@ -184,6 +189,9 @@ POST /chat/query ─► kiểm tra chủ phiên, idempotency (client_request_id)
 - **Envelope:** `{data, request_id}` / `{error: {code, message, details}, request_id}`, header `X-Request-ID`, `Cache-Control: no-store`. Không echo input hay log traceback/tham số SQL.
 - **Seed (K-041):** ID cố định cho `demo.admin`/`demo.member`, mật khẩu đọc từ `.env` (12–128 ký tự, hai tài khoản phải khác nhau), một transaction, chạy lại không reset mật khẩu hay nâng quyền.
 - **Logout (K-105):** `POST /auth/logout` thu hồi **đúng token đang gửi**; tab/máy khác vẫn đăng nhập.
+- **Thư mục theo workspace (K-115, 18/11/2026):** trước 03-T1 chưa có phân loại; từ 03-T1, `folders` có unique index `(workspace_id, lower(name))` để chống tên trùng cả khi request đồng thời; FK kép creator/workspace và folder/workspace chặn dữ liệu chéo scope ngay tại PostgreSQL. FK đơn `ON DELETE SET NULL` chỉ đổi `folder_id`, tránh vô tình NULL cả `workspace_id` nếu đặt SET NULL trên FK kép. API member chỉ đọc, admin ghi; chỉ lỗi unique index tên được đổi thành 409, lỗi DB khác vẫn là lỗi kỹ thuật.
+- **Xóa thư mục khác xóa tài liệu (K-115):** API khóa folder `FOR UPDATE` rồi chặn xóa khi còn bất kỳ document row nào, kể cả tombstone. Số tài liệu ready chỉ phục vụ hiển thị, không dùng để quyết định thư mục rỗng. Cách này không xóa dây chuyền; FK SET NULL bảo vệ dữ liệu khi có thao tác trực tiếp ở DB. Đổi lại tombstone vẫn chặn xóa folder; nếu cần quy tắc chỉ tính tài liệu còn sống phải chốt contract/test riêng. [Service](backend/app/services/folders.py), [test](backend/tests/test_folders.py), [migration test](backend/tests/test_folder_migration.py).
+- **Gán và lọc tài liệu (K-116):** `PATCH /documents/{id}` admin nhận UUID/null để chuyển/bỏ phân loại; list/detail/PATCH trả `folder_id`. Scope sai trả 404; nguồn trong workspace đã xóa trả 410. Gán giữ `FOR KEY SHARE` trên folder đích rồi `FOR UPDATE` trên document, dùng `populate_existing` để đọc lại lifecycle sau chờ khóa thay vì tin object ORM cũ; không đổi revision/generation/job. FK kép tiếp tục chặn update chéo workspace ở DB. Lọc list là SQL trước limit, chưa phải search/chat scope (T3). Chỉ check-then-update không khóa có race với delete; khóa folder `FOR UPDATE` cho mọi lần gán sẽ tuần tự hóa không cần thiết. Chọn key-share để các lần gán cùng folder vẫn chạy song song; xem lại khi có bulk move hoặc chính sách folder mới. [Service](backend/app/services/documents.py), [test](backend/tests/test_document_folders.py), [report](docs/folders-20261119.md).
 - **Phía client (K-078):** token theo tab trong `sessionStorage`; client kiểm token trước và sau khi đọc response để response 401 của token cũ không đăng xuất token mới.
 
 **Tự kiểm tra**
@@ -222,6 +230,7 @@ POST /chat/query ─► kiểm tra chủ phiên, idempotency (client_request_id)
 - **Mở rộng corpus T2b (K-112, đã viết và kiểm chứng artifact):** D01 và D07 mỗi file 10 trang, D06 7 trang có bảng mã, D08 Markdown có bảng; cộng T2a/b là 8 tài liệu, 109.118 ký tự parser, 531 block, 134 chunk local E5, tối đa 349 token. SLA ở trang 7 D07 tạo bằng chứng nằm sâu giữa điều khoản khác; D01 giữ phép 2025 để đối chiếu D02, không làm đồng nhất hai phiên bản. Markdown từ seed giữ nguồn `line_range`/header context và UTF-8/LF thay vì soạn file rời dễ drift hoặc thêm thư viện chưa cần thiết; TXT/scan chờ T2c. Chuẩn hóa so PDF bằng đúng `parsing.normalize` (NFC/whitespace/soft hyphen), vì glyph giống nhau có thể có code point khác; kiểm tra mọi đoạn/cell và ảnh, không chỉ số trang. Header cột mã D06 đủ rộng giúp mã không bị ngắt dòng. Hai build cuối và bản chính khớp byte, giữ nguyên D02–D05; chưa human review tài liệu mới hoặc benchmark retrieval. [Report](docs/corpus-v2-20261115.md#01-t2b--d01-d06-d07-d08), [test](eval/tests/test_corpus_v2.py).
 - **Chốt corpus T2c (K-113, đã viết và kiểm chứng):** đủ 14 file, 35 fact; 12 file text → 129.547 ký tự, 667 block, 177 chunk local E5 (max 349); hai PDF ảnh một trang không text/font, production parser trả `needs_ocr`, nên có 0 chunk đến khi làm OCR. D09 có 16 cặp hỏi đáp; D10 giữ đề xuất nâng ngưỡng chưa ban hành, D11 giữ email ASCII không dấu trừ notice bắt buộc; D12 có bảng tiền công/phụ phí/chiết khấu và F-BG-01..03; F-SCAN-01..06 khóa dữ kiện scan cho giai đoạn sau. Raster hóa 150 dpi bằng PyMuPDF có sẵn thay vì thêm dependency hoặc để text ẩn; kiểm tra pixel ảnh nhúng với nguồn và kiểm tra `needs_ocr` bảo đảm không vô tình đi qua text layer. Các ô xanh chỉ mô phỏng giấy đã điền, chưa là benchmark chữ viết tay. D12 cần ngắt Story trước đoạn thủ tục cuối để tránh dải nền bảng lạc sang trang sau; D10 dùng phân trang tự nhiên để đủ 2 trang. Hai build cuối và canonical khớp byte, giữ nguyên D01–D08; nguồn đúng fact và chủ đề unanswerable được kiểm tra cả dạng không dấu. Backend 316/316, eval 443/443 (76 corpus) và Ruff đạt; chưa human review/nhãn/baseline v2; không suy metric retrieval từ số chunk hoặc test phần mềm. [Report](docs/corpus-v2-20261115.md#01-t2c--d09d14-chốt-corpus), [builder](eval/build_corpus_v2.py), [test](eval/tests/test_corpus_v2.py).
 - **Draft nhãn v2 (K-114, 01-T3):** 72 câu/9 slice, 29 dev2/43 test2; giữ cùng family, fact cả history, block parser và trang scan ở cùng split để tránh một câu đổi cách hỏi nhưng lộ nguồn sang test. Gold text có vị trí/offset thật, map bằng `map_quote` và kiểm tra đủ content coverage qua chunk; registry tag là nguồn xuất xứ, chưa chứng minh nhãn đúng ngữ nghĩa. Scan vẫn `needs_ocr`; gold trích từ seed trên trang ảnh chỉ để người duyệt đối chiếu, không tạo parser spans/chunks. Dùng builder draft riêng thay vì nới guard reviewed của v1 hoặc thêm text ẩn vào scan; đánh đổi là T4 phải áp dụng review/remap trước publish, 08 phải map OCR. Hai người duyệt độc lập, ≥22/72 câu viết lại, mọi phiếu ban đầu pending; preflight tất cả artifacts bảo vệ phiếu đã sửa. [Gói review](eval/datasets/draft-v2/worksheet.md), [contract](eval/README.md#gói-draft-câu-hỏi-v2--01-t3), [report](docs/eval-v2-draft-20261118.md).
+- **Đóng gate draft (K-123, 23/11/2026):** merge main để nhận bản sửa test 00-T5 thay vì sửa pipeline eval hoặc bỏ gate. Backend full 418/418 và eval full 464/464 đạt nối tiếp trên bản merge; Ruff đạt. T3 hoàn tất (01 = 5/7), còn human review/T4 vẫn chờ; gói draft giữ nguyên byte. Đây là kiểm chứng phần mềm, chưa là baseline chất lượng v2. Lỗi ngày 18/11 ở K-114 vẫn giữ làm lịch sử. [Bằng chứng và giới hạn](docs/eval-v2-draft-20261118.md#23112026--đóng-gate-backend-01-t3).
 - **Kỷ luật chạy model thật (K-086 → K-097):**
   - **Ledger trước khi gọi:** SQLite `BEGIN IMMEDIATE` giữ chỗ trước mỗi request, không hoàn lại khi mất response (fail-closed).
   - **Pacing:** cửa sổ 61 s, ≤ 12 request, cách nhau ≥ 5,1 s.
@@ -256,6 +265,8 @@ POST /chat/query ─► kiểm tra chủ phiên, idempotency (client_request_id)
 - **Hiển thị an toàn (K-079):** text để React escape; không render HTML/Markdown của tài liệu; PDF dùng object URL và thu hồi khi đóng/đăng xuất; request mở nguồn chỉ dựng từ ID + bearer.
 - **Phản hồi lỗi:** một hộp lỗi cho mỗi lỗi, câu chữ theo mã lỗi và `details.reason`, có nút "Hỏi lại".
 - **Ba lớp bằng chứng UI (K-080):** test jsdom, smoke HTTP thật, và E2E trên trình duyệt thật; không cộng gộp thành "đã nghiệm thu".
+- **Thư mục trên UI (K-118, 03-T4):** danh sách Tài liệu gửi `folder_id` tới backend để lọc trước limit 100, thay vì lọc cục bộ có thể bỏ sót tài liệu trong thư mục. Bộ lọc vẫn có mặt khi rỗng; hủy request cũ và bỏ kết quả đến trễ khi đổi thư mục. Admin tạo/đổi tên/xóa, chuyển/bỏ phân loại và upload vào thư mục; member chỉ đọc/chọn scope. Đổi tên và xóa cần xác nhận, lỗi giữ dialog; `ready_document_count=0` không chứng minh thư mục rỗng vì tombstone cũng chặn xóa. [UI](frontend/src/pages/DocumentsPage.tsx), [dialog](frontend/src/features/folders/FolderDialogs.tsx).
+- **Scope và phục hồi (K-118):** gửi tối đa 20 folder ID cùng tối đa 50 document ID; backend tính hợp folder rồi giao document, tránh resolve folder từ danh sách UI bị limit. “Tất cả” xóa cả hai filter; mất folder giữ chip/chặn câu hỏi mới thay vì tự mở rộng nguồn. Retry pending vẫn dùng payload/ID gốc; pending cũ thiếu `folder_ids` được chấp nhận. Tên chip tải lại theo ID khi focus hoặc thay đổi trong tab, không dùng tên làm identity. Chưa dùng cache toàn cục hay đồng bộ nhiều tab vì tăng cơ chế invalidation; cân nhắc khi cần realtime hoặc có số đo tải danh sách. [Picker](frontend/src/features/folders/ScopePicker.tsx), [pending](frontend/src/features/chat/pending.ts), [test](frontend/src/features/folders/FolderUI.test.tsx).
 
 **Bài học từ trình duyệt thật**
 - **Dialog tự đóng (K-083):** React StrictMode mount → cleanup → mount, còn sự kiện `close` của `<dialog>` được đưa vào hàng đợi; listener mới nhận sự kiện cũ. Sửa: bỏ qua `close` khi dialog vẫn đang mở. jsdom bắn đồng bộ nên test không thấy.
@@ -282,6 +293,7 @@ POST /chat/query ─► kiểm tra chủ phiên, idempotency (client_request_id)
 - **Line ending (K-028, K-101):** `core.autocrlf=true` làm hash theo bytes khác sau commit dù nội dung không đổi; `.gitattributes` đặt `-text` cho dữ liệu đã hash. Release phải nói rõ hash theo bytes hay theo nội dung.
 - **DB test an toàn (K-015):** guard fail-closed: driver đúng, host loopback hoặc `db`, tên kết thúc `_test` và khác DB dev, URL không có query string.
 - **Migration (K-037):** chỉ bổ sung, không xóa dữ liệu legacy; autogenerate không tự viết backfill/CHECK nên phải review; downgrade có guard từ chối khi đã có dữ liệu RAG.
+- **Assertion migration head (K-117):** test eval dùng `ScriptDirectory.from_config(...).get_current_head()` so với `alembic_version`, giữ phát hiện drift nhưng không sửa literal mỗi lần thêm migration. `get_current_head()` cũng báo lỗi nếu có nhiều head; chưa hỗ trợ nhiều nhánh migration. `CLAUDE.md` ghi head source `20261118_folders`, không suy ra DB development đã migrate. [Capture test](eval/tests/test_runtime_capture_sql.py), [runner test](eval/tests/test_final_runner_sql.py).
 - **Git (K-061):** quét secret trên **bytes đã stage**; quét theo giá trị thật trong `.env` bắt được mật khẩu tự đặt mà regex bỏ sót (K-104); không force-push.
 - **Ngân sách model (K-031 → K-034, K-095):** 0 USD, free tier, không fallback trả phí. Key ≠ billing tier ≠ quota; quota tính theo project (tạo key mới không tăng quota). Quota ngày làm mới lúc 0 giờ giờ Thái Bình Dương (khoảng 15:00 giờ Việt Nam). Chi phí chưa đối soát hóa đơn ghi `null`, không ghi 0.
 
@@ -374,15 +386,15 @@ Mức học: **in đậm** = nên đọc chi tiết trong archive; thường = �
 | Chủ đề | Mã |
 |---|---|
 | Tổng quan, kiến trúc | **K-001**, **K-004**, K-009 |
-| Ingestion | **K-003**, **K-043**, **K-044**, **K-045**, **K-046**, **K-051** |
-| Embedding, retrieval, mở nguồn | **K-002**, **K-029**, **K-030**, **K-050**, **K-055**, **K-056**, **K-057**, **K-059** |
-| Context, sinh câu trả lời, trích dẫn | **K-006**, K-031, **K-035**, **K-062**, **K-063**, **K-065**, **K-099** |
-| Worker, đồng thời | **K-005**, **K-038**, **K-049**, **K-052**, **K-064**, **K-070**, **K-071** |
+| Ingestion | **K-003**, **K-043**, **K-044**, **K-045**, **K-046**, **K-051**, **K-116** |
+| Embedding, retrieval, mở nguồn | **K-002**, **K-029**, **K-030**, **K-050**, **K-055**, **K-056**, **K-057**, **K-059**, **K-117** |
+| Context, sinh câu trả lời, trích dẫn | **K-006**, K-031, **K-035**, **K-062**, **K-063**, **K-065**, **K-099**, **K-117** |
+| Worker, đồng thời | **K-005**, **K-038**, **K-049**, **K-052**, **K-064**, **K-070**, **K-071**, **K-116** |
 | Xóa, quyền riêng tư | **K-008**, **K-068**, **K-069** |
-| Auth, phân quyền | **K-015**, **K-039**, **K-040**, K-041, **K-078** |
+| Auth, phân quyền | **K-015**, **K-039**, **K-040**, K-041, **K-078**, **K-115**, **K-116** |
 | Đánh giá | **K-007**, **K-022**, **K-023**, K-024, **K-025**, **K-027**, **K-047**, **K-058**, **K-066**, **K-067**, **K-086**, **K-087**, **K-088**, K-089, **K-090**, K-091, **K-092**, **K-093**, K-094, **K-095**, **K-096**, **K-097**, K-098, K-100 |
 | Frontend, UX | K-076, K-077, **K-079**, **K-080**, **K-081**, K-082, **K-083**, **K-105** |
-| Vận hành, môi trường | K-013, K-014, K-016, K-017 *(lịch sử)*, K-018, **K-019**, K-020, K-021, K-028, **K-037**, **K-061**, **K-074**, K-075, K-084, K-085, **K-101**, **K-102**, K-104 |
+| Vận hành, môi trường | K-013, K-014, K-016, K-017 *(lịch sử)*, K-018, **K-019**, K-020, K-021, K-028, **K-037**, **K-061**, **K-074**, K-075, K-084, K-085, **K-101**, **K-102**, K-104, **K-117** |
 | Model và chi phí | K-031, K-033, K-034, **K-095** |
 | Quy trình, tiến độ | K-010, K-011, K-012, K-026, K-032 *(lịch sử)*, K-036, K-042 *(lịch sử)*, K-048 *(lịch sử)*, K-053, K-054, K-060 *(lịch sử)*, K-072 *(lịch sử)*, K-073 *(lịch sử)*, K-103 |
 
@@ -461,3 +473,76 @@ Mỗi mục: **K-số — tiêu đề** · ngày · loại · 2–5 dòng (quy�
 - Text kiểm tra quote/location và đủ content coverage; scan chỉ có gold author seed, vẫn `needs_ocr`/`pending_ocr`, không bịa OCR hoặc chunk. Nới tool v1 hay chèn text ẩn bị loại vì làm mờ bằng chứng đã được duyệt/đã đọc; xem lại tích hợp ở T4/08 sau human review/OCR.
 - Worksheet và ba CSV ban đầu pending, cần hai người độc lập và ≥22 câu viết lại; preflight trước mọi ghi bảo vệ phiếu. Test phần mềm chứng minh cấu trúc/mapping/bảo toàn, không là accuracy hoặc nhãn human approved. [Test](eval/tests/test_questions_v2.py).
 - Eval full 464/464 (21 test draft), Ruff đạt; backend full hai lần 315/316 cùng lỗi deletion cleanup trả None. Chạy riêng đạt nhưng chưa rõ nguyên nhân; không sửa backend ngoài phạm vi, không tăng số task xong, cần đợt xác nhận riêng cho gate này.
+
+### K-115 — Thư mục dùng SQL scope và hai FK để giữ workspace
+
+18/11/2026 · schema, phân quyền · 03-T1 đã triển khai và kiểm chứng; K-114 đã dùng trên nhánh draft eval, giữ mã riêng để tránh trùng khi merge.
+- Chọn unique index `(workspace_id, lower(name))` và composite FK thay vì chỉ check ở service để chặn race/scope sai; chưa dùng `citext` vì thêm extension, chưa thêm Unicode normalization khi contract chưa yêu cầu. FK đơn SET NULL + FK kép scope giữ workspace NOT NULL, không cần SQL đặc thù `SET NULL (folder_id)` trong ORM. [Model](backend/app/models/knowledge.py), [migration](backend/alembic/versions/2026_11_18_1000-20261118_folders_folder_schema.py).
+- API xóa khóa folder rồi kiểm tra mọi document row; ready count chỉ hiển thị. Không cascade tài liệu, đổi lại tombstone vẫn chặn xóa; muốn chỉ tính tài liệu sống phải chốt lại contract/test. Downgrade có folder data bị từ chối để tránh mất phân loại.
+- Backend **351/351**, gồm **35** test mới; Ruff và Alembic drift check đạt; probe hai transaction xác nhận FK/row lock chặn nhau và dữ liệu probe đã dọn. Chỉ DB test, 0 Gemini/0 USD; chưa triển khai T2–T4, migrate DB development hoặc khởi động lại web. [Report](docs/folders-20261118.md).
+
+### K-116 — Gán thư mục giữ SQL scope, khóa lifecycle và đường bù trừ upload
+
+19/11/2026 · API, đồng thời, kiểm thử · 03-T2 đã triển khai và kiểm chứng, gồm phần bổ sung đồng bộ test cleanup được duyệt riêng.
+- Gán/bỏ folder qua admin PATCH, upload tùy chọn và list filter trước limit; metadata trả `folder_id`. Dùng key-share folder rồi khóa/read lại document thay vì check-then-update hoặc khóa độc quyền mọi lần gán; không đổi lifecycle/revision/vector, không reindex. [Service](backend/app/services/documents.py).
+- Upload giữ transaction document/revision/job, cleanup file khi scope sai và dedup theo workspace/hash. Hai assertion eval đổi sang revision T1, giữ kiểm tra schema/cleanup; bổ sung được duyệt đồng bộ test late-upsert bằng tín hiệu `LeaseLost` sau nhả SQL lock, không đổi production hoặc metric/inference.
+- Backend cuối **385/385**, targeted **86/86** (34 test T2), cleanup chạy lặp **5/5**, eval **443/443**, Ruff backend/eval đạt. Giữ lịch sử lỗi cleanup trước sửa và Qdrant setup timeout trong report, không tuyên bố loại bỏ mọi lỗi timing. 0 Gemini/0 USD; chưa T3/UI/migrate development. [Bằng chứng và giới hạn](docs/folders-20261119.md).
+
+### K-117 — Resolve folder scope bằng SQL và giữ replay tương thích
+
+19/11/2026 · Retrieval, idempotency, kiểm thử · 03-T3 đã triển khai và kiểm chứng.
+- Resolve hợp folder rồi giao document IDs trước Qdrant; kiểm tra toàn bộ scope/lifecycle trước khi lấy giao để không che lỗi bằng scope rỗng. Không đồng bộ folder payload hoặc reindex vì SQL đã là nguồn phân loại; cân nhắc lại khi có quyền riêng theo folder. [Code](backend/app/services/retrieval.py).
+- Hash folder đã sort, bỏ key mới khi không chọn folder để giữ hash run cũ; config lưu folder và document snapshot sau retrieval thành công. Replay giữ phạm vi lịch sử, nguồn vẫn revalidate; query mới resolve lại. Không hash danh sách document đã resolve vì dữ liệu chuyển folder không được biến retry cùng input thành conflict. [Chat](backend/app/services/chat.py).
+- Cleanup upload missing/foreign đã có ở T2; mở rộng test service trực tiếp và kiểm tra cả revision/job, không sửa production khi chưa có lỗi tái hiện. Hai test eval đọc Alembic head qua `ScriptDirectory`, vẫn đối chiếu revision SQL; tránh literal drift khi có migration tiếp theo.
+- Backend cuối **418/418** (32 ca scope mới, 1 upload service bổ sung), eval **443/443**, Ruff đạt. Targeted đầu 107/107 trước bốn ca biên bổ sung; full kiểm chứng bản cuối. 0 Gemini/0 USD, chưa UI hoặc migrate development. [Report](docs/folders-20261119.md#03-t3--lọc-theo-thư-mục-khi-search-và-chat).
+
+### K-118 — UI thư mục giữ scope backend và payload retry
+
+19/11/2026 · Frontend, phân loại, phục hồi request · 03-T4 đã triển khai và kiểm chứng tự động.
+- Lọc danh sách qua API trước limit; hỏi đáp gửi folder ID thay vì resolve từ 100 document UI. Giữ lựa chọn khi folder mất/lỗi, chặn câu hỏi mới thay vì tự mở rộng scope; pending giữ payload/ID gốc và tương thích bản cũ. [Chủ đề và đánh đổi](#9-frontend-và-trải-nghiệm-người-dùng).
+- Native dialog xác nhận đổi tên/xóa, admin ghi/member đọc; ready count không quyết định được xóa. Chưa thêm cache toàn cục/realtime nhiều tab; giữ hook và events theo stack hiện có. [UI và test](frontend/src/features/folders/FolderUI.test.tsx).
+- Frontend **74/74** (+25), targeted cuối **21/21**, lint/build/format đạt; backend **418/418**, Ruff đạt. Browser bị công cụ chặn URL policy, chưa kiểm chứng layout/E2E thật; chưa migrate development, không chạy lại eval tooling, 0 Gemini/0 USD. [Bằng chứng và giới hạn](docs/folders-20261119.md#03-t4--ui-thư-mục-tài-liệu-và-phạm-vi-hỏi-đáp).
+
+### K-119 — Migrate development, merge thư mục và ghi nhận test cleanup chập chờn
+
+20/11/2026 · vận hành, quy trình · đã triển khai.
+- DB development migrate `20261103_rag04 → 20261118_folders` (không seed, không xóa dữ liệu); smoke API: `/folders` trả rỗng, 10 tài liệu `ready` có `folder_id`. Người dùng kiểm tra UI thư mục trên trình duyệt, đánh giá tạm ổn; `feat/03-folders` merge vào `main`.
+- `test_late_upsert_after_delete_is_not_published_and_is_reconciled` fail 2/3 lượt full backend ở 03-T2, chạy riêng đạt. Giả thuyết: `claim` dùng `SKIP LOCKED` trả `None` khi heartbeat đang khóa document. Ghi thành roadmap 00-T5, chỉ sửa test; chạy lại riêng trước khi kết luận lỗi thật.
+
+### K-120 — Test cleanup sau late upsert: poll claim thay vì gọi một lần
+
+20/11/2026 · test, đồng thời · đã triển khai (00-T5).
+- **Vấn đề:** `JobQueue.claim` dùng `FOR UPDATE ... SKIP LOCKED`. Khi dòng document đang bị một transaction ngắn khác khóa (ví dụ heartbeat), claim trả `None`. Đây là hành vi đúng: worker thật chỉ việc poll lại. Test cũ coi lần claim đầu tiên trả `None` là lỗi, nên thỉnh thoảng fail khi chạy full suite.
+- **Chọn:** helper test `run_cleanup_until_claimed`, poll mỗi 50 ms, tối đa 10 s, giữ nguyên bước chờ event heartbeat của 03-T2.
+  - **Phương án khác chưa chọn:** sleep cố định (chậm và vẫn đoán mò); tắt heartbeat trong test (mất đúng race cần kiểm tra); đổi claim sang chờ khóa (sai thiết kế worker, ngoài phạm vi).
+- **Đánh đổi:** test chịu được khóa ngắn nhưng vẫn fail nếu job không bao giờ claim được (sau 10 s), nên không che lỗi thật.
+- **Kiểm chứng:**
+  - Chạy riêng 20/20 đạt.
+  - Full backend 2 lượt đều 418/418.
+  - Nguyên nhân gốc vẫn là suy luận từ code, chưa có probe khóa.
+- **Xem lại khi:** test này fail lại với thông báo "Cleanup job was never claimed". Khi đó cần probe `pg_locks` lúc fail, vì đó có thể là lỗi production.
+
+### K-121 — Hộp xác nhận xóa focus vào nút Hủy
+
+20/11/2026 · frontend, accessibility · đã triển khai (00-T2).
+- **Vấn đề:** `<dialog>.showModal()` tự focus phần tử focus được đầu tiên (nút đóng X). Thuộc tính React `autoFocus` chạy lúc commit, **trước** `useEffect` gọi `showModal()`, nên bị ghi đè. Hộp xóa phiên đã có `autoFocus` nhưng thực tế không có tác dụng.
+- **Chọn:** prop `initialFocus` (ref) trên `Dialog`, gọi `focus()` ngay sau `showModal()`. Ref được giữ trong một ref khác để effect vẫn chỉ chạy một lần, không phá guard StrictMode.
+  - **Phương án khác chưa chọn:** tìm phần tử có `autofocus` trong DOM (ngầm, khó đọc); focus bằng `setTimeout` (chập chờn, có thể nháy focus).
+- **Phạm vi:** chỉ các hộp phá hủy (xóa tài liệu, phiên, thư mục). Hộp nhập liệu (upload, đổi tên, tạo) giữ hành vi mặc định.
+- **Kiểm chứng:** test giả lập `showModal()` focus phần tử đầu như trình duyệt; bỏ dòng sửa thì test fail. Frontend 79/79. Chưa kiểm tra trên trình duyệt thật.
+
+### K-122 — Kiểm kê legacy Operations: giữ, xóa hay để sau
+
+20/11/2026 · schema, nợ kỹ thuật · đề xuất (00-T3), chưa triển khai.
+- **Đo được:** 8 bảng legacy đều 0 dòng trên DB development; không router, service hay frontend nào dùng. Chúng còn trong `models/__init__.py` vì Alembic autogenerate sẽ đề xuất DROP nếu bỏ model mà không có migration chủ đích.
+- **Đề xuất:** dọn theo ba nhóm rủi ro tăng dần: C (code chết, không đụng DB) → A (migration drop 8 bảng, dừng nếu có dữ liệu, có downgrade) → B (siết `processing_jobs`/role, chạm worker).
+  - **Vì sao không drop ngay:** quy tắc repo cấm tự drop dữ liệu legacy; máy khác có thể còn dữ liệu; bảng job là phần nhạy nhất về đồng thời.
+  - **Vì sao không giữ mãi:** schema dư làm khó giải thích kiến trúc khi phỏng vấn và dễ gây nhầm khi viết migration mới.
+- **Kiểm chứng:** `grep` theo tên model và đếm dòng `READ ONLY`; giới hạn ghi trong [báo cáo](docs/legacy-inventory-20261120.md).
+
+### K-123 — Đóng gate T3 bằng bản sửa test từ main, giữ nguyên nhãn draft
+
+23/11/2026 · đánh giá, hồi quy · 01-T3 hoàn tất; thay trạng thái gate còn mở tại K-114, giữ lịch sử lỗi.
+- Merge `main` (`daabe26`, gồm `7113e2c`) vào nhánh eval, giữ cả K-114 và K-115–K-122. Poll claim 00-T5 phù hợp `SKIP LOCKED`; không chọn bỏ test/chỉ chạy riêng hoặc sửa production để làm gate xanh. Chưa có probe khóa; xem lại nếu poll hết hạn. [Bản sửa](backend/tests/test_deletion.py), [giải thích](#k-120--test-cleanup-sau-late-upsert-poll-claim-thay-vì-gọi-một-lần).
+- Backend **418/418**, eval **464/464** chạy nối tiếp, Ruff backend/eval đạt; gói draft giữ nguyên byte, fake inference, **0 Gemini/0 USD**. Chỉ nhận frontend từ main, không chạy lại frontend/browser; không có UI mới. [Report](docs/eval-v2-draft-20261118.md#23112026--đóng-gate-backend-01-t3).
+- 01 = **5/7**, human review/T4 vẫn chờ; không publish hoặc làm T5. Trọng số hiện tại: M2 **23/42 = 54,76%**, toàn roadmap **23/130 = 17,69%** (tính cả 00-T5), không dùng mẫu số lịch sử 41/129 hoặc suy accuracy từ test phần mềm.

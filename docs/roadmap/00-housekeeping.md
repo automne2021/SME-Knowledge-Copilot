@@ -30,11 +30,23 @@ Bộ test ổn định là điều kiện để tin các số đo trước và s
 - **Phạm vi (UI, cần xác nhận UI):** `Dialog.tsx` nhận prop `initialFocus` (ref), hoặc tôn trọng `autoFocus` của phần tử con; `DeleteDialog` và `DeleteSessionDialog` focus vào **Hủy**.
 - **Lưu ý:** `showModal()` tự focus phần tử đầu tiên, nên phải focus lại sau khi mở. Giữ nguyên guard chống sự kiện `close` đến muộn dưới StrictMode (KNOWLEDGE, mục Frontend; test `Dialog.test.tsx`).
 - **Test bắt buộc:** test frontend kiểm tra `document.activeElement` là nút Hủy sau khi mở; Escape vẫn đóng; focus trả lại phần tử đã mở dialog.
+- **Kết quả (20/11/2026, xong):**
+  - `Dialog.tsx` có prop `initialFocus` (ref), focus lại sau `showModal()`. Guard sự kiện `close` đến muộn và việc trả focus khi đóng giữ nguyên.
+  - Ba hộp xóa focus vào **Hủy**: `DeleteDialog` (tài liệu), `DeleteSessionDialog`, `FolderDialog` ở chế độ xóa (thêm ngoài mô tả gốc vì có từ 03-T4).
+  - `DeleteSessionDialog` trước đây dùng `autoFocus`, nhưng `showModal()` chạy sau nên focus bị kéo về nút đóng; đã thay bằng `initialFocus`.
+  - Test:
+    - `Dialog.test.tsx` giả lập `showModal()` focus phần tử đầu như trình duyệt, kiểm tra focus ở Hủy, Escape gọi `onClose`, đóng xong focus trở về nút mở. Đã thử bỏ dòng focus thì test fail.
+    - Thêm test focus cho ba hộp xóa và một test xác nhận hộp đổi tên thư mục không bị kéo focus.
+  - Lint, build đạt; frontend **79/79** đạt. Chưa kiểm tra bằng trình duyệt thật.
 
 ### T3 — Kiểm kê schema và code cũ (chỉ đọc, ra báo cáo)
 
 - **Phạm vi:** không sửa code. Lập bảng mọi bảng, model, router và test còn thuộc hướng Operations, kèm: còn được import ở đâu, có dữ liệu không, rủi ro nếu xóa.
 - **Đầu ra:** `docs/legacy-inventory-<date>.md` với đề xuất (giữ / xóa bằng migration / để sau). Việc xóa là một đợt riêng do người dùng quyết.
+- **Kết quả (20/11/2026, xong):** [legacy-inventory-20261120.md](../legacy-inventory-20261120.md).
+  - Router, service, frontend không còn code Operations. 8 bảng legacy (meetings, transcript_segments, action_items, task_proposals, tasks, projects, project_members, audit_events) đều 0 dòng trên DB development, chỉ còn model và `test_schema_constraints.py` dùng.
+  - Đề xuất ba nhóm: C (code chết: 2 package placeholder, `stt_model`, extra `[stt]`), A (drop 8 bảng bằng một migration có kiểm số dòng), B (siết `processing_jobs` và role cũ, để sau vì chạm worker).
+  - Không sửa code, không chạy migration.
 
 ### T4 — GIF demo cho README
 
@@ -60,6 +72,22 @@ Bộ test ổn định là điều kiện để tin các số đo trước và s
   - Không lộ token, mật khẩu, đường dẫn máy, tab hay thanh địa chỉ có thông tin riêng.
   - Câu trả lời có nhãn "AI-generated" như UI thật.
 - **Nghiệm thu:** report ngắn (có thể ghi trong report của tính năng 00): câu hỏi dùng, số lần gọi Gemini, kích thước GIF, lệnh tái tạo.
+
+### T5 — Ổn định test cleanup sau late upsert
+
+- **Hiện trạng (ghi 20/11/2026):** `backend/tests/test_deletion.py::test_late_upsert_after_delete_is_not_published_and_is_reconciled` fail 2/3 lượt full backend trong 03-T2 (cleanup `run_once()` trả `None` ở bước kỳ vọng claim job cleanup); chạy riêng thì đạt; ở 03-T3 và 03-T4 full backend đạt 418/418. Chi tiết: [report 03-T2](../folders-20261119.md).
+- **Giả thuyết (chưa chứng minh):** heartbeat `JobQueue.touch` đang khóa document, còn `JobQueue.claim` dùng `SKIP LOCKED` nên được phép trả `None`; test giả định lần claim đầu luôn có job.
+- **Phạm vi:** chỉ sửa test (và helper test nếu cần), không đổi logic worker hay cleanup. Ví dụ: poll `run_once()` có timeout cho tới khi claim được job, hoặc chờ heartbeat nhả khóa trước khi claim.
+- **Test bắt buộc:** chạy test này 20 lần liên tiếp đều đạt; full backend 2 lần đều đạt. Nếu tìm thấy lỗi thật ở production code, dừng và đề xuất thay vì sửa trong task này.
+- **Kết quả (20/11/2026, xong):**
+  - Thêm helper `run_cleanup_until_claimed` trong test: gọi `cleanup.run_once()` lặp lại, mỗi 50 ms, tối đa 10 s, cho tới khi claim được job. Cách này giống vòng lặp worker thật.
+  - Giữ nguyên bước chờ heartbeat thấy lease bị thu hồi (thêm ở 03-T2) và mọi assertion cũ.
+  - Không đổi production code.
+  - Kiểm chứng:
+    - Chạy riêng 20/20 đạt.
+    - Full backend 2 lượt: 418/418 (402 s) và 418/418 (398 s).
+    - Ruff check và format sạch.
+  - **Giới hạn:** chưa có probe ghi lại transaction nào giữ khóa lúc fail, nên giả thuyết `SKIP LOCKED` vẫn là suy luận từ code. Test chỉ chịu được khóa ngắn, không che lỗi claim vĩnh viễn: hết 10 s vẫn `None` thì fail với thông báo rõ.
 
 ## Không làm
 

@@ -689,6 +689,7 @@ Backend dùng Pydantic với `extra=forbid`, kiểm tra enum, độ dài, eviden
 - Tối đa một query `running` trong một session; request khác trả `409 session_busy`. Hai session khác nhau có thể chạy độc lập. Request timeout/process chết được đánh dấu failed khi quá deadline; không treo busy vô hạn.
 - `client_request_id` do client tạo và giữ khi retry mạng. Cùng ID + cùng input trả run/result đã có; khác input → `409 idempotency_conflict`. Run đang chạy → `409 query_in_progress` + run ID. Muốn thử lại run đã failed phải dùng ID mới.
 - Input hash tính từ question đã trim, session ID, filters chuẩn hóa, retrieval mode và top-k. Resolve idempotency sau auth và trước tạo run mới; fingerprint cấu hình thực thi được pin từ lần đầu. Replay và `GET /chat/runs/{id}` vẫn phải kiểm tra quyền/nguồn hiện tại, áp dụng che answer khi nguồn không còn khả dụng, không trả cached text đã bị xóa.
+- **03-T3 (19/11/2026):** hash thêm `folder_ids` đã sắp xếp khi danh sách không rỗng; bỏ qua/`[]` giữ hash tương thích run cũ. Đổi thứ tự ID không đổi input; thay tập folder với cùng `client_request_id` → 409 `idempotency_conflict`. `config_json` giữ `filters` (document IDs được yêu cầu, tương thích format cũ), `folder_ids` chuẩn hóa và `resolved_document_ids` từ SQL snapshot của lần retrieval thành công (có thể rỗng). Replay không resolve lại folder; run mới resolve lại. Di chuyển folder không phải đổi quyền đọc, nên lịch sử/replay vẫn kiểm tra nguồn theo bất biến hiện hữu, không tự che chỉ vì nguồn chuyển folder.
 - Lưu final message, citations, query status `completed` trong một transaction sau source revalidation. DB commit lỗi → lỗi request; không trả câu trả lời chưa lưu như đã thành công.
 - **Đổi tên/xóa phiên (13/11/2026):** chỉ chủ phiên; admin hoặc người ngoài nhận `404` như phiên không tồn tại. Cả hai lấy cùng khóa `NOWAIT` trên session như query start/publish; khóa đang bị giữ → `409 session_busy`. Xóa trước hết expire run quá deadline; còn run `running` → `409 session_busy` kèm `run_id`. Nếu không, xóa hẳn citations → messages → query runs → session trong một transaction (không soft delete: đây là dữ liệu riêng của người dùng, không cần giữ cho bất biến nào). Tài liệu nguồn không bị ảnh hưởng.
 - P1 mới được rewrite standalone query từ history có giới hạn, lưu query gốc + rewritten query, retrieve lại và kiểm tra quyền hiện tại. Assistant messages cũ không trở thành nguồn tri thức.
@@ -721,7 +722,8 @@ erDiagram
 | `workspaces` | `id`, `name`, `created_at` | Phạm vi dữ liệu |
 | `users` | `id`, `workspace_id`, `username`, `role`, `display_name`, `password_hash`, `is_active` | Identity seed; username unique, không trả password hash qua API |
 | `auth_tokens` | `id`, `user_id`, `token_hash`, `expires_at`, `revoked_at`, `created_at` | Implementation P0: opaque bearer ngẫu nhiên, chỉ giữ digest và thời hạn |
-| `documents` | `id`, `workspace_id`, `created_by`, `filename`, `mime`, `size_bytes`, `sha256`, `status`, `active_revision_id`, `active_generation_id`, `lifecycle_version`, `warnings_json`, `created_at`, `deleted_at` | Identity, lifecycle và concurrency |
+| `folders` | `id`, `workspace_id`, `created_by`, `name`, `created_at`, `updated_at` | Phân loại phẳng theo workspace (03-T1, 18/11/2026) |
+| `documents` | `id`, `workspace_id`, `created_by`, `folder_id?`, `filename`, `mime`, `size_bytes`, `sha256`, `status`, `active_revision_id`, `active_generation_id`, `lifecycle_version`, `warnings_json`, `created_at`, `deleted_at` | Identity, lifecycle và concurrency; `folder_id=NULL` là chưa phân loại |
 | `document_revisions` | `id`, `document_id`, `version`, `status`, `storage_key`, `parser_version`, `chunking_config`, `embedding_fingerprint`, `index_version`, `collection_name`, `expected_chunk_count`, `created_at` | Config immutable trong một lần index; revision 1 ở P0 |
 | `source_blocks` | `id`, `revision_id`, `generation_id`, `block_index`, `raw_text`, `normalized_text`, `location_json` | Source spans tái lập được |
 | `chunks` | `id`, `revision_id`, `generation_id`, `chunk_index`, `text`, `text_sha256`, `location_json`, `source_spans_json`, `vector_point_id`, `token_count` | Mapping evidence với nội dung gốc |
@@ -775,6 +777,10 @@ IDs runtime dùng UUID; các giá trị `doc_123`, `demo-workspace`, `E1` trong 
 |---|---|
 | `UNIQUE(workspace_id, sha256) WHERE status <> 'deleted'` trên documents | Chặn upload trùng kể cả lúc deleting và upload đồng thời |
 | `UNIQUE(document_id, version)` trên revisions | Không trùng revision |
+| Unique index `(workspace_id, lower(name))` trên folders | Tên thư mục không phân biệt hoa thường trong cùng workspace |
+| CHECK tên folders đã trim, dài 1–100 ký tự; FK kép creator/workspace | DB cũng bảo vệ tên và người tạo đúng workspace |
+| FK đơn `documents.folder_id → folders.id ON DELETE SET NULL` và FK kép `(folder_id, workspace_id) → folders(id, workspace_id)` | Xóa ở DB chỉ đặt `folder_id` về NULL, giữ workspace; chặn gán chéo workspace |
+| Index documents `(workspace_id, folder_id)` | Đếm tài liệu và kiểm tra thư mục rỗng |
 | Composite FK cho active revision với document ID | Không gắn revision của document khác; service kiểm tra active generation thuộc revision đó |
 | `UNIQUE(revision_id, generation_id, block_index)` | Source block identity ổn định trong một attempt |
 | `UNIQUE(revision_id, generation_id, chunk_index)` và `UNIQUE(vector_point_id)` | Chặn chunk/vector mapping trùng |
@@ -822,9 +828,14 @@ Tombstone không giữ text/raw path không cần thiết. Cleanup phải xóa c
 | `POST` | `/documents` | P0 | Upload tài liệu |
 | `GET` | `/documents` | P0 | Danh sách, trạng thái, filter |
 | `GET` | `/documents/{id}` | P0 | Detail và metadata |
+| `PATCH` | `/documents/{id}` | Roadmap 03-T2 | Admin gán hoặc bỏ thư mục tài liệu |
 | `DELETE` | `/documents/{id}` | P0 | Soft-disable retrieval + cleanup |
 | `GET` | `/documents/{id}/content` | P0 | Xem file nguồn có kiểm tra quyền |
 | `GET` | `/documents/{id}/chunks/{chunk_id}` | P0 | Source excerpt và location từ SQL có kiểm tra quyền |
+| `GET` | `/folders` | P1, 03-T1 | Thành viên đọc danh sách thư mục trong workspace, kèm số tài liệu ready |
+| `POST` | `/folders` | P1, 03-T1 | Admin tạo thư mục |
+| `PATCH` | `/folders/{id}` | P1, 03-T1 | Admin đổi tên thư mục |
+| `DELETE` | `/folders/{id}` | P1, 03-T1 | Admin xóa thư mục rỗng, không cascade tài liệu |
 | `GET` | `/jobs/{id}` | P0 | Trạng thái indexing |
 | `POST` | `/jobs/{id}/retry` | P0 | Admin retry lỗi tạm thời của ingestion/cleanup |
 | `POST` | `/search` | P0 | Retrieval only, top-k contexts |
@@ -858,7 +869,7 @@ Tombstone không giữ text/raw path không cần thiết. Cleanup phải xóa c
 
 HTTP `202 Accepted` có nghĩa request đã được nhận, không đồng nghĩa ingestion thành công.
 
-Multipart field bắt buộc là `file`; filename hiển thị được sanitize, `workspace_id` không phải field được phép gửi. Các lỗi phát hiện trước commit trả 4xx và không có job. Những lỗi cần parser mới biết được ghi vào job sau `202`. Response document detail gồm `id`, `filename`, `mime`, `size_bytes`, `status`, `active_revision_id`, `warnings`, `latest_job_id`, `created_at`; không trả `storage_key` hoặc path nội bộ.
+Multipart field bắt buộc là `file`; từ 03-T2 nhận thêm `folder_id` tùy chọn là chuỗi UUID của thư mục trong workspace. Bỏ field này để upload chưa phân loại; chuỗi rỗng, `null` dạng text, field lặp/ngoài contract hoặc folder ID sai định dạng → 422. Filename hiển thị được sanitize, `workspace_id` không phải field được phép gửi. Các lỗi phát hiện trước commit trả 4xx và không có job. Những lỗi cần parser mới biết được ghi vào job sau `202`. Response document detail/list/PATCH gồm `id`, `folder_id` (UUID hoặc null), `filename`, `mime`, `size_bytes`, `status`, `active_revision_id`, `warnings`, `latest_job_id`, `created_at`; không trả `storage_key` hoặc path nội bộ. Upload vẫn trả đúng ba trường `document_id`, `job_id`, `status` như trên.
 
 ### 10.3. Search request/response
 
@@ -867,7 +878,7 @@ Multipart field bắt buộc là `file`; filename hiển thị được sanitize
   "query": "Quy trình phê duyệt chiết khấu là gì?",
   "top_k": 5,
   "mode": "dense",
-  "filters": { "document_ids": ["doc_123"] }
+  "filters": { "document_ids": ["doc_123"], "folder_ids": ["folder_123"] }
 }
 ```
 
@@ -905,7 +916,7 @@ Multipart field bắt buộc là `file`; filename hiển thị được sanitize
   "question": "Hợp đồng trên 100 triệu có được giảm 10% không?",
   "retrieval_mode": "dense",
   "top_k": 5,
-  "filters": { "document_ids": [] }
+  "filters": { "document_ids": [], "folder_ids": [] }
 }
 ```
 
@@ -942,6 +953,8 @@ Multipart field bắt buộc là `file`; filename hiển thị được sanitize
 | `unsupported_file_type` | Định dạng không hỗ trợ hoặc signature không khớp | 415, không tạo job |
 | `file_too_large` | Quá giới hạn | 413 |
 | `duplicate_document` | Tài liệu trùng cùng workspace | 409 + ID được phép xem |
+| `duplicate_folder` | Tạo/đổi tên trùng thư mục trong cùng workspace, không phân biệt hoa thường | 409; không trả metadata của thư mục khác |
+| `folder_not_empty` | Xóa thư mục còn bất kỳ document row nào tham chiếu, kể cả tombstone | 409; không thay đổi tài liệu |
 | `needs_ocr` | PDF scan không có text | GET job trả 200, job `failed`, document `needs_ocr` |
 | `no_extractable_text` | File trắng | GET job trả 200, job/document `failed` |
 | `parse_failed`, `encrypted_document`, `unsupported_encoding` | Parser từ chối tài liệu | Job `failed`, không auto-retry |
@@ -964,7 +977,8 @@ Multipart field bắt buộc là `file`; filename hiển thị được sanitize
 ### 10.6. Validation, pagination và status code chi tiết
 
 - Query/question sau trim phải có 1–4.000 ký tự Unicode; vượt token budget vẫn bị chặn theo mục 8.6. Unknown fields bị từ chối (`extra=forbid`), không âm thầm bỏ filter.
-- `filters.document_ids` bỏ qua hoặc `[]` nghĩa là toàn bộ documents `ready` trong workspace. Danh sách có tối đa 50 UUID khác nhau; có ID ngoài quyền → fail toàn request với `404`, không trả phần hợp lệ và vô tình lộ sự tồn tại nguồn khác.
+- `filters.document_ids` bỏ qua hoặc `[]` không giới hạn theo document ID; danh sách có tối đa 50 UUID khác nhau. Có ID ngoài quyền/không tồn tại → fail toàn request với `404`, không trả phần hợp lệ và vô tình lộ sự tồn tại nguồn khác. Với document ID tường minh trong workspace, giữ kiểm tra lifecycle hiện hữu (chưa ready → 409, deleting/deleted → 410), kể cả khi giao với thư mục rỗng.
+- **03-T3:** `filters.folder_ids` bỏ qua hoặc `[]` không giới hạn theo thư mục; tối đa 20 UUID khác nhau. Sai kiểu/UUID, trùng ID hoặc vượt giới hạn → 422. Mọi folder ID phải tồn tại trong workspace, nếu không trả 404 cho cả request trước inference. Sau kiểm tra scope, SQL chọn document ready trong hợp các thư mục tại lúc truy vấn, giao với `document_ids` nếu danh sách này không rỗng. Không có filter nào thì dùng mọi document ready của workspace. Giao rỗng/thư mục không có nguồn ready trả `no_ready_documents`, chat abstain không gọi provider. Không reindex hoặc dùng folder trong vector payload; SQL snapshot quyết định tập generation được gửi sang Qdrant. `trace.resolved_document_ids` ghi tập document trong snapshot, trước kiểm fingerprint/ranking/top-k; đây không phải danh sách hit cuối.
 - Chỉ định document đang queued/processing/failed/needs_ocr → `409 document_not_ready`; deleting/deleted → `410 source_unavailable`. Chỉ search toàn workspace thì tự loại nguồn chưa ready và trả `hits=[]` khi không có nguồn.
 - `mode/retrieval_mode='dense'` là duy nhất trong P0. Backend kiểm tra các tính năng đang bật, client không được tự chọn model/provider URL, collection name hay workspace.
 - List documents/sessions/messages dùng cursor opaque, `limit` mặc định 20, tối đa 100; thứ tự ổn định `(created_at,id)`. Response `{data:{items,next_cursor},request_id}`; cursor sai trả `422`. Messages được hiển thị theo thời gian tăng dần.
@@ -1021,12 +1035,24 @@ Reason code gồm `no_ready_documents`, `no_retrieval_hits`, `below_calibrated_t
 
 ---
 
+### 10.8. Thư mục tài liệu — 03-T1/T2/T3 (18–19/11/2026)
+
+- `POST /folders` và `PATCH /folders/{id}` nhận JSON `{name}`; trim whitespace, dài 1–100 ký tự Unicode; sai kiểu, thiếu tên hoặc field ngoài contract → 422. Workspace và creator lấy từ identity, không nhận từ client. Tên được so bằng `lower(name)` ở PostgreSQL, không bỏ dấu; cùng tên ở workspace khác được phép.
+- `POST` trả 201; `PATCH` trả 200. Dữ liệu thư mục gồm `{id,name,created_at,updated_at,ready_document_count}` trong envelope chuẩn. `GET /folders` trả 200 với `{items:[...]}`, gồm cả thư mục rỗng, sắp theo `(lower(name),id)`, trả toàn bộ thư mục trong workspace. Số đếm chỉ gồm document có `status=ready` trong chính thư mục/workspace đó.
+- Thành viên đọc được danh sách; chỉ `knowledge_admin` tạo/đổi tên/xóa. Thiếu identity → 401, member ghi → 403; admin thao tác ID không tồn tại/ngoài workspace → 404 `not_found`.
+- `DELETE /folders/{id}` khóa thư mục `FOR UPDATE`, kiểm tra **mọi document row** còn gắn với thư mục (kể cả `deleting`/`deleted`), còn tài liệu → 409 `folder_not_empty`; thư mục rỗng → 200 `{id,deleted:true}`. Khóa này xung đột với FK key-share của thao tác gán đồng thời. FK `SET NULL` là bảo vệ ở tầng DB, không phải quyền xóa thư mục còn tài liệu qua API.
+- Migration `20261118_folders` nối sau `20261103_rag04`: dữ liệu cũ giữ nguyên, `folder_id` ban đầu NULL. Downgrade từ chối nếu còn folder row để tránh mất phân loại âm thầm. API gán/upload/lọc tài liệu thuộc 03-T2; search/chat scope thuộc 03-T3; UI thuộc 03-T4, chưa triển khai ở 03-T1. [Report](docs/folders-20261118.md).
+- **03-T2:** `PATCH /documents/{id}` chỉ cho admin, nhận đúng JSON `{folder_id: UUID | null}` (bắt buộc có key); null bỏ phân loại, UUID gán/chuyển thư mục, gán lại cùng thư mục được phép. Trả 200 với metadata tài liệu; thiếu/sai field → 422, chưa đăng nhập → 401, member ghi → 403. Document hoặc folder không tồn tại/ngoài workspace → 404 `not_found`; document trong workspace đang `deleting`/`deleted` → 410 `source_unavailable` khi folder đích hợp lệ. Gán thư mục không tạo revision/job, không đổi lifecycle/generation và không reindex.
+- **Upload theo thư mục:** folder được kiểm tra scope và khóa `FOR KEY SHARE` trong transaction đăng ký document/revision/job; khóa giữ tới commit, phối hợp với khóa xóa folder của T1. ID không tồn tại/ngoài workspace → 404; lỗi đăng ký trước commit dọn file và không để lại metadata/job. Dedup vẫn theo hash/workspace, không theo folder: upload trùng sang thư mục khác trả 409 và không tự chuyển tài liệu cũ.
+- **03-T3 — Search/chat:** `POST /search` và `POST /chat/query` dùng chung `filters.folder_ids` theo mục 10.6; idempotency/config snapshot theo mục 8.8. Folder chỉ là nhóm tài liệu, chưa có quyền riêng. Request mới phản ánh phân loại mới nhất tại SQL snapshot; replay giữ tập nguồn lịch sử và tiếp tục kiểm tra nguồn hiện tại. UI chọn thư mục thuộc 03-T4, chưa triển khai trong T3.
+- **Danh sách theo thư mục:** mọi thành viên dùng `GET /documents?folder_id=<UUID>`; lọc bằng SQL trước sắp xếp/limit, trả cả trạng thái chưa ready và `deleting` như danh sách hiện hữu, loại `deleted`. Không gửi filter thì giữ danh sách toàn workspace; thư mục hợp lệ rỗng trả `{items:[]}`, không tồn tại/ngoài workspace → 404, UUID sai/rỗng → 422. Tham số này chỉ lọc danh sách quản lý; search/chat folder scope thuộc T3. T2 dùng schema T1, không có migration mới. [Report T2](docs/folders-20261119.md).
+
 ## 11. UI/UX Specification
 
 ### 11.1. Main screens
 
-1. **Documents:** upload, drag-and-drop, list, filter by status, xem lỗi index, xóa.
-2. **Knowledge Chat:** hỏi đáp, lịch sử trong phiên, loading states, citations nằm cạnh đoạn trả lời.
+1. **Documents:** upload, drag-and-drop, list, filter by status, xem lỗi index, xóa; từ 03-T4 có cột thư mục/“Chưa phân loại”, lọc thư mục qua API, admin tạo/đổi tên/xóa thư mục và chuyển/bỏ phân loại tài liệu. Upload chọn thư mục tùy chọn, mặc định theo bộ lọc hiện tại.
+2. **Knowledge Chat:** hỏi đáp, lịch sử trong phiên, loading states, citations nằm cạnh đoạn trả lời; từ 03-T4 bộ chọn phạm vi có hai lựa chọn Tài liệu/Thư mục và chip tên nguồn đã chọn.
 3. **Source Preview:** modal/panel xem text snippet hoặc PDF tại trang có nguồn.
 4. **Search / Retrieval Inspector:** hiển thị chunks, scores, source metadata, stage timings (đặt P0 ở API, P1 cho UI nâng cao).
 5. **Evaluation (P1 UI):** xem báo cáo thí nghiệm; P0 có thể xuất markdown/CSV qua CLI.
@@ -1039,6 +1065,8 @@ Reason code gồm `no_ready_documents`, `no_retrieval_hits`, `below_calibrated_t
 - Khi tài liệu chưa index xong, báo trạng thái và không trộn vào search.
 - Khi lỗi upload/model/retrieval, hiển thị error state rõ ràng và đường thử lại.
 - Không hiển thị “confidence 90%” khi chỉ có cosine similarity score.
+- **03-T4 — Phạm vi thư mục:** gửi `filters.folder_ids` tối đa 20 ID, đồng thời giữ `document_ids` tối đa 50 ID; các folder được hợp, sau đó giao với tài liệu tường minh theo backend. “Tất cả” xóa cả hai lựa chọn. Chọn folder không có nguồn ready vẫn gửi folder ID, không tự chuyển về toàn workspace. Folder bị mất hoặc chưa xác minh được sau lỗi tải danh sách giữ chip và chặn câu hỏi mới đến khi người dùng chọn lại; retry pending giữ nguyên payload và `client_request_id`, không resolve lại bằng danh sách UI.
+- **03-T4 — Vòng đời UI:** tải lại thư mục khi quay về tab, thay đổi thư mục hoặc tài liệu trong tab; đổi tên cập nhật tên chip theo ID. Pending cũ không có `folder_ids` vẫn phục hồi được; pending mới lưu nguyên tập folder và document đã chọn. UI không tự resolve folder từ tối đa 100 document đã tải.
 
 ### 11.3. Screen states và thao tác bắt buộc
 
@@ -1051,6 +1079,8 @@ Reason code gồm `no_ready_documents`, `no_retrieval_hits`, `below_calibrated_t
 | Ready có warning | Cho phép hỏi, kèm cảnh báo trang scan bị bỏ qua | Không gọi tài liệu là đã đọc đầy đủ |
 | Failed/needs_ocr | Lỗi tiếng Việt, nút retry chỉ khi hợp lệ | Scan hướng dẫn dùng bản có text |
 | Deleting/deleted | Ẩn khỏi bộ chọn nguồn; hiện cleanup state cho admin | Delete cần xác nhận tên tài liệu, không báo xóa vật lý xong ngay |
+| Folder management (03-T4) | Member chỉ đọc/lọc; admin tạo, đổi tên và xóa có hộp thoại xác nhận; chuyển hoặc bỏ phân loại tài liệu khi chưa deleting/deleted | Lỗi 409 `duplicate_folder`/`folder_not_empty` hiển thị tiếng Việt và giữ dialog; số ready không dùng để suy thư mục rỗng |
+| Folder list (03-T4) | Lọc server trước limit 100, giữ bộ lọc khi kết quả rỗng; đổi filter hủy request cũ và bỏ response đến trễ | Upload chưa phân loại bỏ field multipart `folder_id`; bỏ phân loại qua PATCH gửi JSON null |
 | Chat loading | “Đang tìm tài liệu và soạn câu trả lời”, đồng hồ đếm giây từ lúc gửi và khoảng thời gian thường gặp; giữ câu hỏi nếu lỗi | Không giả các bước con vì `/chat/query` trả một lần; không hiển thị draft trước citation validation |
 | History | Phiên của người dùng nhóm theo ngày (Asia/Ho_Chi_Minh), tìm theo tên, đổi tên, xóa có hộp xác nhận | Xóa phiên đang mở thì quay về màn hình hỏi mới |
 | Chat partial | Tách phần có nguồn và thông tin còn thiếu | Cảnh báo mâu thuẫn khi có, không tự chọn bên đúng |

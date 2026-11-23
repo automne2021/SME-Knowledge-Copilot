@@ -6,6 +6,7 @@ import os
 import subprocess
 import sys
 import threading
+import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
@@ -37,6 +38,17 @@ from tests.chat_support import ready
 
 def cleanup(env):
     return CleanupWorker(CleanupQueue(env.sessions, env.settings), env.vector)
+
+
+def run_cleanup_until_claimed(env, timeout=10.0):
+    # claim() uses SKIP LOCKED, so None only means "row busy right now"; the
+    # real worker loop simply polls again. Mirror that instead of failing.
+    deadline = time.monotonic() + timeout
+    while True:
+        result = cleanup(env).run_once()
+        if result is not None or time.monotonic() >= deadline:
+            return result
+        time.sleep(0.05)
 
 
 def remove(env, document_id):
@@ -237,7 +249,17 @@ def test_late_upsert_after_delete_is_not_published_and_is_reconciled(worker_env,
     env = worker_env
     doc_id = env.upload()["document_id"]
     entered, release = threading.Event(), threading.Event()
+    lease_revoked = threading.Event()
     original = env.vector.upsert
+    original_touch = env.queue.touch
+
+    def observe_revocation(*args, **kwargs):
+        try:
+            return original_touch(*args, **kwargs)
+        except LeaseLost:
+            # touch has closed its SQL session before this exception reaches us.
+            lease_revoked.set()
+            raise
 
     def blocked(points):
         entered.set()
@@ -245,12 +267,18 @@ def test_late_upsert_after_delete_is_not_published_and_is_reconciled(worker_env,
         return original(points)
 
     monkeypatch.setattr(env.vector, "upsert", blocked)
+    monkeypatch.setattr(env.queue, "touch", observe_revocation)
     with ThreadPoolExecutor(1) as pool:
         future = pool.submit(env.worker().run_once)
         try:
             assert entered.wait(15)
             remove(env, doc_id)
-            assert cleanup(env).run_once()["status"] == "completed"
+            # A revoking heartbeat can briefly hold the document lock. Wait for
+            # its transaction to exit so cleanup's SKIP LOCKED may claim the row.
+            assert lease_revoked.wait(5), "Heartbeat did not observe the revoked lease"
+            result = run_cleanup_until_claimed(env)
+            assert result is not None, "Cleanup job was never claimed"
+            assert result["status"] == "completed"
         finally:
             release.set()
         assert future.result(timeout=15)["status"] == "lease_lost"

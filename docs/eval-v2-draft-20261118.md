@@ -2,7 +2,10 @@
 
 18/11/2026 · nhánh `feat/01-eval-v2`, base `7aa1509` · người dùng xác nhận “Thực hiện đi”
 cho phương án 1 (tool draft riêng). Commit task xem `git log`, chưa push/merge. **Gói draft
-đã sẵn sàng; T3 chưa đóng vì gate backend full chưa đạt.** Không tính T3 vào số task xong.
+đã sẵn sàng; tại ngày 18/11 T3 chưa đóng vì gate backend full chưa đạt.**
+**Cập nhật 23/11/2026: gate đã đạt, T3 hoàn tất; tính năng 01 = 5/7.**
+Kết quả đóng gate ở [phần cập nhật cuối report](#23112026--đóng-gate-backend-01-t3);
+các kết quả ngày 18/11 dưới đây được giữ làm lịch sử. Nhãn vẫn chờ con người duyệt.
 
 ## Kết quả và phạm vi
 
@@ -164,7 +167,7 @@ thời điểm kiểm tra chỉ thấy pytest của tác vụ, không thấy wor
 các file backend vì nằm ngoài phạm vi được xác nhận của T3; cần đợt bổ sung riêng để điều
 tra/ổn định test mà giữ bất biến late-upsert, lease fencing và reconcile.
 
-## Giới hạn và tiến độ
+## Giới hạn và tiến độ (lịch sử 18/11/2026)
 
 Chưa human review nhãn/tài liệu mới; chỉ D03 có duyệt văn phong từ đợt trước. Chưa publish
 reviewed-v2, ingest corpus v2 vào DB/Qdrant, đo thời gian ingest, baseline dense/metric retrieval
@@ -182,3 +185,72 @@ task tiếp theo. Cập nhật KNOWLEDGE chủ đề evaluation/K-114 và bảng
 - **Roadmap M2 24,39% / 100%** = `(2 × 1 + 4 × 2) / 41`;
   **tổng 7,75% / 100%** = `10 / 129`; M3 và M4 **0% / 100%**. Không cộng T3 khi gate chưa đạt.
 - Đây là tiến độ khối lượng theo trọng số roadmap, không phải accuracy AI.
+
+## 23/11/2026 — Đóng gate backend 01-T3
+
+Người dùng xác nhận “Thực hiện đi” cho phạm vi đóng gate theo roadmap README mục 4.8.
+Merge `main` tại `daabe26` vào `feat/01-eval-v2` tại `96e0a11`; commit đợt này xem
+`git log`, chưa push và chưa merge vào `main`. Hai xung đột nằm ở KNOWLEDGE và bảng
+roadmap: giữ K-114 cùng toàn bộ K-115–K-122, giữ trạng thái 00/03 mới từ main và gói T3.
+
+Bản sửa `7113e2c` (00-T5) đã có trên main: test late-upsert dùng
+`run_cleanup_until_claimed`, poll claim mỗi 50 ms trong tối đa 10 s thay vì đòi cleanup
+claim thành công ngay lần đầu. `SKIP LOCKED` có thể trả `None` khi hàng đang bị khóa ngắn;
+poll mô phỏng worker thật, vẫn fail nếu không claim được, giữ assertion completed,
+lease fencing và reconcile. Không sửa thêm backend, timeout hoặc production trong đợt này.
+Nguyên nhân khóa cụ thể vẫn là suy luận từ code, chưa có probe `pg_locks`; lượt full đạt
+là bằng chứng hồi quy của bản merge, không chứng minh đã loại bỏ mọi lỗi timing.
+
+### Môi trường và lệnh
+
+Guard xác nhận `127.0.0.1:5433/copilot_test`, khác DB development; Qdrant ở
+`http://127.0.0.1:6333`, fixture dùng collection test riêng. Dừng web stack bằng
+`scripts/web-dev.ps1 -Action Stop`; hai container hiện có đang dừng nên chạy
+`docker compose start db qdrant`, giữ volumes. Sau đó cả hai healthy.
+Sandbox ban đầu chặn ghi Git, truy cập Docker/tiến trình và Python312 ngoài workspace;
+các thao tác này được automatic review cho phép khi chạy ngoài sandbox. Không cài dependency.
+
+Backend và eval chạy nối tiếp, bật `HF_HUB_OFFLINE=1`, `TRANSFORMERS_OFFLINE=1`,
+`PYTHONDONTWRITEBYTECODE=1`; Python dùng `-B`, pytest tắt cache:
+
+```powershell
+# Từ backend/:
+.\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider
+# Từ gốc repo, sau khi backend kết thúc:
+$env:PYTHONPATH='backend;.'
+.\backend\.venv\Scripts\python.exe -B -m pytest eval/tests -q -p no:cacheprovider
+.\backend\.venv\Scripts\ruff.exe check --no-cache backend
+.\backend\.venv\Scripts\ruff.exe format --check --no-cache backend
+.\backend\.venv\Scripts\ruff.exe check --no-cache --config backend/pyproject.toml eval
+.\backend\.venv\Scripts\ruff.exe format --check --no-cache --config backend/pyproject.toml eval
+```
+
+| Kiểm tra 23/11 | Kết quả |
+|---|---|
+| Backend full, một lượt | **418 passed / 442,98 s**, gồm test late-upsert từng chặn T3 |
+| Eval tooling full, một lượt sau backend | **464 passed / 260,95 s** |
+| Ruff backend check / format-check | Đạt; 88 file đã đúng định dạng |
+| Ruff eval check / format-check | Đạt; 73 file đã đúng định dạng |
+| Bảo toàn gói draft | Diff với `96e0a11` trống cho toàn bộ `eval/datasets/draft-v2/`, seed, builder và test câu hỏi |
+| Bảo toàn code từ main | Diff backend/frontend với `main` trống |
+| Kiểm tra diff | `git diff --check` và staged check đạt; không còn conflict markers |
+
+Mỗi suite có một `StarletteDeprecationWarning` về TestClient/httpx. Không sửa dependency
+trong phạm vi gate. Provider test dùng fake/MockTransport; **0 lời gọi Gemini, 0 USD**.
+Không chạy lại frontend lint/test/build hoặc browser trong đợt chỉ đóng gate backend;
+frontend được nhận nguyên trạng từ main, không có thay đổi UI mới. Không chạy benchmark
+retrieval/answering, không chạy lại held-out v1, không publish snapshot hoặc làm T4/T5.
+Không regenerate câu hỏi/worksheet/phiếu duyệt; toàn bộ gói review giữ nguyên byte.
+
+### Kết luận và tiến độ hiện tại
+
+**Gate backend và eval đạt; T3 hoàn tất, tính năng 01 = 5/7.** T4 vẫn chờ hai người duyệt
+nhãn độc lập; không đánh dấu human review hoàn tất. KNOWLEDGE chủ đề evaluation và K-123
+ghi kết quả mới, giữ lịch sử lỗi K-114. Web stack giữ dừng, hai container storage giữ chạy.
+
+- **M1: 97,4% / 100%**, theo trạng thái có bằng chứng trong AGENTS, không đọc/sửa PLAN.
+- **Roadmap M2: 54,76% / 100%** = `(5 × 1 + 5 × 2 + 4 × 2) / 42 = 23/42`.
+- **Tổng roadmap: 17,69% / 100%** = `23/130`; M3 và M4 **0% / 100%**.
+- Mẫu số hiện tại tính cả 00-T5 (00 = 5/5); không dùng lại mẫu số lịch sử 41/129.
+  Sửa số % nhầm trong phản hồi chuẩn bị đợt này; trước khi đóng T3 là M2 `21/42 = 50%`,
+  tổng `21/130 = 16,15%`. Đây là tiến độ khối lượng, không phải accuracy AI.
