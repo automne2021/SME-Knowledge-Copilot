@@ -546,3 +546,17 @@ Mỗi mục: **K-số — tiêu đề** · ngày · loại · 2–5 dòng (quy�
 - Merge `main` (`daabe26`, gồm `7113e2c`) vào nhánh eval, giữ cả K-114 và K-115–K-122. Poll claim 00-T5 phù hợp `SKIP LOCKED`; không chọn bỏ test/chỉ chạy riêng hoặc sửa production để làm gate xanh. Chưa có probe khóa; xem lại nếu poll hết hạn. [Bản sửa](backend/tests/test_deletion.py), [giải thích](#k-120--test-cleanup-sau-late-upsert-poll-claim-thay-vì-gọi-một-lần).
 - Backend **418/418**, eval **464/464** chạy nối tiếp, Ruff backend/eval đạt; gói draft giữ nguyên byte, fake inference, **0 Gemini/0 USD**. Chỉ nhận frontend từ main, không chạy lại frontend/browser; không có UI mới. [Report](docs/eval-v2-draft-20261118.md#23112026--đóng-gate-backend-01-t3).
 - 01 = **5/7**, human review/T4 vẫn chờ; không publish hoặc làm T5. Trọng số hiện tại: M2 **23/42 = 54,76%**, toàn roadmap **23/130 = 17,69%** (tính cả 00-T5), không dùng mẫu số lịch sử 41/129 hoặc suy accuracy từ test phần mềm.
+
+### K-124 — AI duyệt trước nhãn v2, người kiểm phần bị đánh dấu
+
+23/11/2026 · evaluation, quy trình · đã làm bước AI; phần người và tooling T4 chưa làm.
+- **Bối cảnh:** gói 72 câu v2 (01-T3) cần hai người duyệt độc lập. Người dùng muốn giảm công. Để AI điền thay phiếu người sẽ làm sai nguồn gốc nhãn, và câu do AI soạn mà AI duyệt dễ cùng bỏ sót một kiểu lỗi.
+- **Chọn:** Claude duyệt trước, ghi vào file riêng `eval/datasets/draft-v2/ai-prereview.{csv,md}` với mã `ai-claude-opus-5.5`. Người duyệt 6 câu bị đánh dấu, 10 câu mẫu ngẫu nhiên (seed 20261123) và chọn bản viết lại. Báo cáo ghi đúng cách làm.
+  - **Phương án khác chưa chọn:** AI điền phiếu người (sai nguồn gốc); bỏ hẳn bước duyệt (gold không được kiểm); một người duyệt toàn bộ (vẫn tốn 2–3 giờ).
+- **Kết quả AI (chưa phải kết quả người):**
+  - 0 lỗi dữ kiện.
+  - 6 câu cần người quyết: 3 trùng, 2 kém tự nhiên, 1 câu nối tiếp không cần lịch sử.
+  - 24 bản viết lại đề xuất.
+  - 8 câu "không trả lời được" được xác minh trên toàn bộ text parse của 12 tài liệu.
+- **Đánh đổi:** câu AI cho là ổn chỉ được người kiểm qua mẫu, nên lỗi hiếm có thể lọt. Mẫu 10 câu chỉ phát hiện được lỗi xuất hiện thường xuyên.
+- **Xem lại khi:** người tìm thấy lỗi trong mẫu (khi đó mở rộng mẫu hoặc duyệt toàn bộ); hoặc 01-T4 cần sửa validator để nhận nguồn "AI duyệt trước".
