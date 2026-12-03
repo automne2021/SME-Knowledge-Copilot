@@ -207,6 +207,11 @@ $env:PYTHONPATH='backend;.'
 - Output `eval/reports/regression_<config>_<timestamp>/`: `manifest.json`, `metrics.json` (tổng và theo slice), `per_question.jsonl`, `summary.md`, `ingestion.json`, `config.json`.
 - Các câu trong `excluded_from_primary_score` (scan) được liệt kê trong manifest, không tính điểm. Câu nối tiếp chỉ gửi câu hỏi cuối.
 - Baseline dense E5 dev2: [report](../docs/eval-v2-regression-20261203.md).
+- **Chấm câu trả lời v2** (`eval/answering_v2.py`, [report](../docs/answering-v2-runner-20261203.md)):
+  - `plan` không gọi model và in `plan_sha256`.
+  - `run --approval <file>` chỉ chạy khi file approval khớp plan và xác nhận free tier/quota của ngày chạy. Mọi lệnh Gemini đi qua ledger một lần và pacing của M1; run dừng ở lỗi đầu tiên.
+  - `compare A B --sheet x.csv` xuất phiếu chấm cho các câu mà hai mode khác nhau.
+  - Điểm tự động không chấm đúng/sai nội dung câu trả lời.
 - Config có `"mode": "hybrid"` (ví dụ `eval/configs/hybrid-e5-bm25-rrf60-c10-v2.json`) bật index BM25 cho collection tạm và đọc `rrf_k`, `candidate_k` từ config. Kết quả dev2 và test2 của 02-T4: [report](../docs/hybrid-eval-20261203.md).
 
 ## Chỉ số bắt buộc M1

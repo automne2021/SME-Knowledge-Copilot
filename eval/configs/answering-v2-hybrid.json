@@ -1,0 +1,9 @@
+{
+  "answering_id": "answering-v2-hybrid",
+  "retrieval_config": "eval/configs/hybrid-e5-bm25-rrf60-c10-v2.json",
+  "llm_model": "gemini-3.5-flash-lite",
+  "prompt_version": "rag-v1-claims",
+  "top_k": 5,
+  "history": "question_only_no_history",
+  "scoring": "automatic status/abstention/citation; human sheet for differing answers"
+}

@@ -392,7 +392,7 @@ Mức học: **in đậm** = nên đọc chi tiết trong archive; thường = �
 | Worker, đồng thời | **K-005**, **K-038**, **K-049**, **K-052**, **K-064**, **K-070**, **K-071**, **K-116** |
 | Xóa, quyền riêng tư | **K-008**, **K-068**, **K-069** |
 | Auth, phân quyền | **K-015**, **K-039**, **K-040**, K-041, **K-078**, **K-115**, **K-116** |
-| Đánh giá | **K-007**, **K-022**, **K-023**, K-024, **K-025**, **K-027**, **K-047**, **K-058**, **K-066**, **K-067**, **K-086**, **K-087**, **K-088**, K-089, **K-090**, K-091, **K-092**, **K-093**, K-094, **K-095**, **K-096**, **K-097**, K-098, K-100, **K-130** |
+| Đánh giá | **K-007**, **K-022**, **K-023**, K-024, **K-025**, **K-027**, **K-047**, **K-058**, **K-066**, **K-067**, **K-086**, **K-087**, **K-088**, K-089, **K-090**, K-091, **K-092**, **K-093**, K-094, **K-095**, **K-096**, **K-097**, K-098, K-100, **K-130**, **K-131** |
 | Frontend, UX | K-076, K-077, **K-079**, **K-080**, **K-081**, K-082, **K-083**, **K-105** |
 | Vận hành, môi trường | K-013, K-014, K-016, K-017 *(lịch sử)*, K-018, **K-019**, K-020, K-021, K-028, **K-037**, **K-061**, **K-074**, K-075, K-084, K-085, **K-101**, **K-102**, K-104, **K-117** |
 | Model và chi phí | K-031, K-033, K-034, **K-095** |
@@ -701,3 +701,25 @@ Mỗi mục: **K-số — tiêu đề** · ngày · loại · 2–5 dòng (quy�
   - Latency đo trên laptop dao động (biến thể c10 chậm hơn c20 trên dev2 dù ít ứng viên hơn), nên chênh lệch dưới 100 ms không có ý nghĩa.
   - test2 giờ đã "dùng": mọi tinh chỉnh tiếp theo phải dùng dev2, và cần bộ held-out mới nếu muốn có số độc lập.
 - **Xem lại khi:** có answering eval; có reranker (T5) để sửa hạng 1; có câu hỏi thật của người dùng.
+
+### K-131 — Runner chấm câu trả lời v2: phê duyệt gắn với plan, ledger một lần, chấm tự động có giới hạn
+
+03/12/2026 · evaluation, model và chi phí · đã triển khai (đợt A), chưa gọi Gemini.
+- **Bối cảnh:** muốn biết hybrid (R@5 cao hơn, R@1 thấp hơn, K-130) có làm câu trả lời tốt hơn không, phải chạy toàn bộ RAG với Gemini. Runner M1 gắn cứng vào bộ v1 và mode dense.
+- **Chọn:** runner riêng `eval/answering_v2.py` với ba lệnh `plan`, `run`, `compare`. Dùng lại `GuardedProvider`, `RequestLedger` và pacing của M1, không sửa chúng.
+- **Phê duyệt gắn với plan:**
+  - `plan` in `plan_sha256`, gồm danh sách câu, trần số lần gọi, model, prompt và config.
+  - File approval phải chứa đúng hash đó cùng hai xác nhận free tier/quota của ngày chạy.
+  - Đổi bất kỳ thứ gì (split, config, bộ câu) thì phải duyệt lại. Phê duyệt được kiểm **trước khi** tạo thư mục hay ledger.
+- **An toàn quota:**
+  - Mỗi lệnh gọi được ghi vào ledger trước khi gửi; hết trần thì dừng; ledger được tạo kiểu độc quyền (exclusive create) nên không thể reset.
+  - Run dừng ở lỗi đầu tiên, không thử lại, liệt kê câu chưa hỏi. `compare` chỉ nhận run hoàn chỉnh.
+- **Chấm tự động có giới hạn:**
+  - Đo được: trạng thái câu trả lời khớp kỳ vọng, từ chối đúng hoặc nhầm, citation hợp lệ, citation phủ gold evidence.
+  - Không đo: câu trả lời đúng nghĩa (bất biến 8: citation hợp lệ chưa chứng minh claim đúng).
+  - Vì vậy `compare` xuất phiếu chỉ gồm các câu mà hai mode khác nhau, để người chấm ít việc nhất mà vẫn quyết định được.
+- **Phương án chưa chọn:**
+  - **LLM làm giám khảo:** tốn thêm quota, và model chấm model cùng họ có thiên lệch. Có thể làm sau, có hiệu chỉnh bằng phiếu người.
+  - **So khớp chuỗi với `expected_answer`:** câu trả lời tiếng Việt diễn đạt khác nhau nên dễ sai.
+- **Giới hạn:** harness ingest và dọn dẹp giờ có ba bản sao, nên tách ở một đợt refactor riêng. Câu nối tiếp chỉ gửi câu hỏi cuối.
+- **Xem lại khi:** có kết quả đợt B; khi thêm lịch sử hội thoại (roadmap 06); hoặc khi refactor harness.
