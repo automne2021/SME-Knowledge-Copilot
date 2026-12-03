@@ -89,6 +89,11 @@ Kết hợp tìm kiếm từ khóa với dense retrieval, sau đó thử thêm r
 - RRF, trace, API mode, cấu hình mặc định vẫn là `dense`.
 - **Test:** hai danh sách xếp hạng cho kết quả RRF đúng (unit); hybrid vẫn đi qua kiểm tra lại bằng SQL (integration); mode lạ trả 422.
 
+**Kết quả 03/12/2026** ([report](../hybrid-fusion-20261203.md), K-129):
+- Đã có RRF sau bước kiểm tra lại từng nhánh, mode `hybrid` cho search và chat, trace `fusion`/`source_ranks`/`lexical_*`, biến `RETRIEVAL_RRF_K`.
+- Mode lạ, hoặc hybrid khi chưa bật index, trả 422.
+- `RETRIEVAL_MODE_DEFAULT` hoãn tới T4, vì đổi mặc định của schema sẽ đổi hash idempotency.
+
 ### T4 — Đo trên `dev2`, chốt, rồi chạy một lần trên `test2`
 
 - Chạy runner hồi quy với dense và hybrid trên `dev2` và tinh chỉnh (chỉ trên `dev2`).

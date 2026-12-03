@@ -566,6 +566,9 @@ sequenceDiagram
 2. Generate query embedding.
 3. Đọc danh sách document/revision/generation hợp lệ từ SQL rồi dense search `candidate_k` (khởi đầu 20, cần benchmark), filter workspace và chính các generation đó.
 4. (P1) Optional lexical/BM25 retrieval và fusion (ví dụ RRF).
+   - **Đã triển khai ở 02-T3, 03/12/2026:** `mode: "hybrid"`. Pipeline: dense `candidate_k` → BM25 sparse `candidate_k`, cùng filter workspace/generation/index_version → kiểm tra lại bằng SQL **từng nhánh riêng** → RRF `Σ 1/(RETRIEVAL_RRF_K + rank)` → cắt `top_k`.
+   - Ngưỡng cosine, nếu có, chỉ áp cho nhánh dense.
+   - Lỗi vector ở bất kỳ nhánh nào trả 503 `retrieval_unavailable`, không trả rỗng.
 5. (P1) Optional rerank ứng viên trước khi chọn `final_k` (khởi đầu 4–6).
 6. Đọc lại text/metadata từ SQL, kiểm tra từng candidate còn thuộc document `ready`, active generation và được phép dùng; bỏ ID stale/missing, không tin text từ payload.
 7. Construct context với giới hạn token, format evidence IDs độc lập với văn bản gốc.
@@ -906,6 +909,15 @@ Multipart field bắt buộc là `file`; từ 03-T2 nhận thêm `folder_id` tù
 ```
 
 **Mọi số liệu trong JSON chỉ minh họa format, không phải benchmark thực tế.**
+
+**`mode` (02-T3, 03/12/2026):**
+- Nhận `"dense"` (mặc định của schema) hoặc `"hybrid"`. Giá trị khác, hoặc `"hybrid"` khi `LEXICAL_INDEX_ENABLED=false`, trả 422 `unsupported_retrieval_mode`. Chat dùng cùng quy tắc cho `retrieval_mode`.
+- Với `hybrid`:
+  - `score` là điểm RRF và `score_type` là `"rrf"`. Điểm RRF không phải confidence và không so được với cosine.
+  - `trace` thêm `fusion: {"method": "rrf", "k": 60}`, `lexical_candidate_count`, `lexical_sql_rejected_count` và `source_ranks: [{"chunk_id", "dense", "lexical"}]` (hạng 1-based hoặc `null`; chỉ ID và hạng, không có text).
+  - `timings_ms` thêm `lexical_retrieval`.
+- Response của mode `dense` giữ nguyên như trước.
+- Mặc định của schema vẫn là `"dense"` để hash idempotency của chat cũ không đổi. Việc đổi mặc định (biến `RETRIEVAL_MODE_DEFAULT`) chờ kết quả test2 ở 02-T4.
 
 ### 10.4. Chat request/response
 
@@ -1632,7 +1644,7 @@ Mẫu local trên là ví dụ cấu hình, không bắt buộc dùng LLM local 
 
 **Runtime Bước 08 (04/11/2026):** native Gemini `gemini-3.5-flash-lite`, key riêng và flags `LLM_FREE_TIER_CONFIRMED`/`LLM_QUOTA_CONFIRMED`; search/health không cần LLM key, query có evidence nhưng thiếu cấu hình trả503. Tên biến thực trong [.env.example](.env.example) là `LLM_EVIDENCE_BUDGET_TOKENS=4000`, `LLM_MAX_OUTPUT_TOKENS=800`, `LLM_CONTEXT_WINDOW_TOKENS=32768`, `LLM_SAFETY_MARGIN_TOKENS=256`, `LLM_CALL_TIMEOUT_SECONDS=120` (mặc định 60 từ 13/11/2026), `QUERY_TIMEOUT_SECONDS=150`, `LLM_MAX_CONCURRENCY=2`. Prompt `rag-v1-claims`, repair≤1 và thinking MINIMAL pin trong code/config, không nhận từ client. Context32768 là app ceiling dưới model input limit, không phải thông số tối đa model. Mẫu local/BGE phía trên là phương án khác, không được dùng thay profile E5/Gemini hiện tại nếu chưa đổi fingerprint/adapter/eval. Xem [Bước 08](docs/answering-step08.md).
 
-**Validation cấu hình:** `0 ≤ overlap < chunk_size`; token budget phải hợp context window; `candidate_k ≥ final_k ≥ 1`; heartbeat nhỏ hơn lease; timeout/retry/concurrency phải dương; dimension và fingerprint phải khớp collection. `RETRIEVAL_SCORE_THRESHOLD` rỗng nghĩa là tắt cutoff. `LEXICAL_INDEX_ENABLED` (mặc định `false`) và `LEXICAL_AVG_CHUNK_TOKENS` (mặc định 170, từ 1 đến 10.000) thuộc danh tính index: bật hoặc đổi giá trị sẽ ra `index_version` mới, phải dùng `QDRANT_COLLECTION` mới và ingest lại; collection không khớp cấu hình từ khóa bị từ chối (`vector_fingerprint_mismatch`). API key có thể rỗng chỉ khi local adapter được cấu hình cho phép; không in secrets trong logs/config reports.
+**Validation cấu hình:** `0 ≤ overlap < chunk_size`; token budget phải hợp context window; `candidate_k ≥ final_k ≥ 1`; heartbeat nhỏ hơn lease; timeout/retry/concurrency phải dương; dimension và fingerprint phải khớp collection. `RETRIEVAL_SCORE_THRESHOLD` rỗng nghĩa là tắt cutoff. `RETRIEVAL_RRF_K` (mặc định 60, từ 1 đến 1000) là hằng số RRF của mode `hybrid`; giá trị được ghi trong trace (`fusion.k`), và trace được lưu cùng chat run. `LEXICAL_INDEX_ENABLED` (mặc định `false`) và `LEXICAL_AVG_CHUNK_TOKENS` (mặc định 170, từ 1 đến 10.000) thuộc danh tính index: bật hoặc đổi giá trị sẽ ra `index_version` mới, phải dùng `QDRANT_COLLECTION` mới và ingest lại; collection không khớp cấu hình từ khóa bị từ chối (`vector_fingerprint_mismatch`). API key có thể rỗng chỉ khi local adapter được cấu hình cho phép; không in secrets trong logs/config reports.
 
 **Hiện trạng Bước 01:** Settings mới tiêu thụ config DB, Qdrant, upload và storage cùng các trường LLM scaffold; FILE_STORAGE_DIR ưu tiên hơn alias legacy STORAGE_DIR. Candidate profile E5/384/CPU/chunk350 trong .env.example chưa phải kết quả chọn model và chưa được toàn bộ model/chunk adapters tiêu thụ. Ví dụ BGE ở trên vẫn là một cấu hình thí nghiệm khác cần collection/fingerprint riêng. Budget 0 USD được áp dụng khi chọn tài khoản/free tier trước Bước 03; chưa có API calls hoặc quota thực đã kiểm chứng.
 

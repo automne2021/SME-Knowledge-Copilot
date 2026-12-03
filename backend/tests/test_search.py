@@ -154,8 +154,10 @@ def test_search_validation_is_strict(search_env, payload):
 def test_mode_and_embedding_token_limit_and_capacity(search_env):
     env = search_env
     ready(env)
-    mode = env.search(mode="hybrid")
-    assert mode.status_code == 422 and mode.json()["error"]["code"] == "unsupported_retrieval_mode"
+    for value in ["hybrid", "sparse"]:  # hybrid needs LEXICAL_INDEX_ENABLED
+        mode = env.search(mode=value)
+        assert mode.status_code == 422
+        assert mode.json()["error"]["code"] == "unsupported_retrieval_mode"
     long_query = env.search(query="x" * 600)
     assert (
         long_query.status_code == 422 and long_query.json()["error"]["code"] == "question_too_long"

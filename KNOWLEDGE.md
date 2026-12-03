@@ -387,7 +387,7 @@ Mức học: **in đậm** = nên đọc chi tiết trong archive; thường = �
 |---|---|
 | Tổng quan, kiến trúc | **K-001**, **K-004**, K-009 |
 | Ingestion | **K-003**, **K-043**, **K-044**, **K-045**, **K-046**, **K-051**, **K-116** |
-| Embedding, retrieval, mở nguồn | **K-002**, **K-029**, **K-030**, **K-050**, **K-055**, **K-056**, **K-057**, **K-059**, **K-117**, **K-127**, **K-128** |
+| Embedding, retrieval, mở nguồn | **K-002**, **K-029**, **K-030**, **K-050**, **K-055**, **K-056**, **K-057**, **K-059**, **K-117**, **K-127**, **K-128**, **K-129** |
 | Context, sinh câu trả lời, trích dẫn | **K-006**, K-031, **K-035**, **K-062**, **K-063**, **K-065**, **K-099**, **K-117** |
 | Worker, đồng thời | **K-005**, **K-038**, **K-049**, **K-052**, **K-064**, **K-070**, **K-071**, **K-116** |
 | Xóa, quyền riêng tư | **K-008**, **K-068**, **K-069** |
@@ -653,3 +653,27 @@ Mỗi mục: **K-số — tiêu đề** · ngày · loại · 2–5 dòng (quy�
   - Độ dài trung bình 170 đo trên corpus eval v2 (172), chưa chắc đúng với tài liệu thật.
   - API chưa dùng lớp này, nên chưa có số đo hybrid end-to-end qua API (02-T3, 02-T4).
 - **Xem lại khi:** đổi tokenizer hoặc tham số (tạo index version mới); hoặc khi có reindex tự động (roadmap 09) để bật mặc định mà không cần ingest lại thủ công.
+
+### K-129 — Mode `hybrid`: RRF sau khi kiểm tra lại từng nhánh, mặc định vẫn dense
+
+03/12/2026 · retrieval, API · đã triển khai (02-T3).
+- **Thứ tự xử lý:** dense lấy 20 ứng viên → BM25 lấy 20 ứng viên → **mỗi nhánh kiểm tra lại bằng SQL riêng** → RRF → cắt `top_k`.
+  - Kiểm tra trước khi gộp, để một chunk đã bị xóa không chiếm một hạng trong RRF rồi đẩy chunk hợp lệ xuống.
+  - Hai nhánh dùng đúng một hàm `revalidate_candidates`.
+- **RRF chỉ dùng thứ hạng.** Cosine (−1 đến 1) và BM25 (không có trần) khác thang đo. Cộng thô thì nhánh có số lớn thắng, không liên quan độ liên quan. `k=60` là hằng số kinh điển (Cormack 2009), cấu hình qua `RETRIEVAL_RRF_K`; khi hòa điểm thì xếp theo chunk ID để kết quả ổn định.
+- **Trace:** `source_ranks` ghi hạng từng nguồn cho mỗi hit (chỉ ID và hạng, không có text, đúng quy tắc log). Nhờ đó giải thích được vì sao một chunk lên top, ví dụ BM25 hạng 1 nhưng dense không có.
+- **Mặc định vẫn `dense`.**
+  - Schema giữ mặc định `"dense"`, vì `retrieval_mode` nằm trong hash idempotency của chat. Đổi mặc định của schema sẽ làm hash của request cũ khác đi.
+  - Khi muốn đổi mặc định, nên đọc giá trị từ cấu hình rồi hash theo mode đã chọn. Việc này để tới 02-T4, sau khi có kết quả test2.
+- **Hybrid khi chưa bật index từ khóa trả 422, không phải 503.** Đây là chế độ deployment chưa hỗ trợ (lỗi phía yêu cầu), không phải sự cố tạm thời. Lỗi được chặn trước khi tạo run hay gọi model.
+- **Ngưỡng cosine chỉ áp cho nhánh dense.** Chưa có ngưỡng đã hiệu chỉnh nào (K-059), và một chunk BM25 tốt không nên bị loại vì cosine thấp.
+- **Giới hạn đã biết từ spike (K-127):** RRF với hai nguồn trọng số bằng nhau có thể để mất chunk chỉ đứng hạng 1 ở một nguồn (v2q054). Tinh chỉnh `k` hoặc trọng số làm ở 02-T4, chỉ trên dev2.
+- **Kiểm chứng:**
+  - Unit: RRF tính tay (gồm hạng `null`, hòa điểm, danh sách rỗng); `check_mode` từ chối mode lạ, `None`, viết hoa sai, và hybrid khi chưa bật index.
+  - PostgreSQL và Qdrant thật:
+    - Hybrid đưa chunk khớp từ khóa lên đầu dù dense xếp ngẫu nhiên.
+    - `top_k` được tôn trọng.
+    - Tài liệu bị xóa ngay sau khi truy vấn vector thì bị SQL loại ở **cả hai** nhánh.
+    - Lỗi vector ở nhánh từ khóa trả 503.
+    - Response dense không có trường mới.
+  - Test API search và chat có sẵn thêm mode lạ.

@@ -52,6 +52,8 @@ class Settings(BaseSettings):
     lexical_index_enabled: bool = False
     # Mean syllables per chunk for BM25 length normalisation (~172 on eval corpus v2).
     lexical_avg_chunk_tokens: int = Field(default=170, ge=1, le=10_000)
+    # Reciprocal Rank Fusion constant for mode=hybrid: score = sum(1 / (k + rank)).
+    retrieval_rrf_k: int = Field(default=60, ge=1, le=1000)
     auth_token_ttl_seconds: int = Field(default=3600, ge=60, le=86400)
     demo_admin_password: SecretStr | None = None
     demo_member_password: SecretStr | None = None

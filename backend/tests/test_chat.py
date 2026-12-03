@@ -259,7 +259,9 @@ def test_idempotency_input_owner_and_strict_validation(chat_env):
         {"question": 5},
         {"question": " "},
         {"top_k": True},
-        {"retrieval_mode": "hybrid"},
+        {"retrieval_mode": "hybrid"},  # keyword index disabled in this deployment
+        {"retrieval_mode": "sparse"},
+        {"retrieval_mode": None},
     ]:
         assert env.ask(**change).status_code == 422
     assert env.client.post("/api/v1/chat/query", json=env.payload).status_code == 401

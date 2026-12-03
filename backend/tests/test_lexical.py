@@ -16,7 +16,7 @@ from app.core.errors import AppError
 from app.models import Document
 from app.services import lexical
 from app.services.embeddings import apply_lexical, content_hash
-from app.services.retrieval import search
+from app.services.retrieval import check_mode, rrf_fuse, search
 from app.services.vectors import QdrantIndex
 from app.services.worker_errors import WorkerError
 from app.worker import IngestionWorker
@@ -262,3 +262,111 @@ def test_worker_without_lexical_writes_dense_only_points(worker_env):
     points = list(env.vector.scroll(with_vector=True))
     assert "lexical" not in env.profile
     assert points and all(isinstance(p["vector"], list) for p in points)
+
+
+# ---------------------------------------------------------------- 02-T3: fusion and mode=hybrid
+
+
+def test_rrf_fuse_matches_hand_computed_scores_and_keeps_source_ranks():
+    fused = rrf_fuse({"dense": ["a", "b", "c"], "lexical": ["c", "a"]}, k=60)
+    assert [item for item, _, _ in fused] == ["a", "c", "b"]
+    assert fused[0][1] == pytest.approx(1 / 61 + 1 / 62)
+    assert fused[1][2] == {"dense": 3, "lexical": 1}
+    assert fused[2][2] == {"dense": 2, "lexical": None}
+    assert [item for item, _, _ in rrf_fuse({"dense": ["y"], "lexical": ["x"]}, 60)] == ["x", "y"]
+    assert rrf_fuse({"dense": [], "lexical": []}, 60) == []
+
+
+def test_check_mode_rejects_unknown_and_hybrid_without_keyword_index():
+    off = get_settings().model_copy(update={"lexical_index_enabled": False})
+    on = off.model_copy(update={"lexical_index_enabled": True})
+    assert check_mode("dense", off) == "dense" and check_mode("hybrid", on) == "hybrid"
+    for mode, settings in [("sparse", on), ("HYBRID", on), (None, on), ("hybrid", off)]:
+        with pytest.raises(AppError) as error:
+            check_mode(mode, settings)
+        assert (error.value.status_code, error.value.code) == (422, "unsupported_retrieval_mode")
+
+
+class ConstantEmbedder:
+    """Labelled fake: every query/passage gets the same vector, so dense order is arbitrary."""
+
+    def encode_query(self, text, deadline=None):
+        return [1.0] + [0.0] * 383
+
+
+def hybrid(env, query, mode="hybrid", top_k=5):
+    runtime = SimpleNamespace(
+        profile=env.profile,
+        vector=env.vector,
+        embedder=ConstantEmbedder(),
+        counter=SimpleNamespace(count_query=len),
+        lock=threading.Lock(),
+    )
+    payload = SimpleNamespace(
+        query=query,
+        top_k=top_k,
+        mode=mode,
+        filters=SimpleNamespace(document_ids=[], folder_ids=[]),
+    )
+    with env.sessions() as db:
+        return search(db, env.user, payload, env.settings, lambda: runtime)
+
+
+def test_hybrid_fuses_keyword_rank_into_dense_order(lexical_env):
+    env = lexical_env
+    target = env.ingest("Làm việc từ xa phải bật VPN trước khi mở hệ thống ERP.")
+    for text in ["Nhân viên được nghỉ phép năm.", "Bảo hành máy in mười hai tháng."]:
+        env.ingest(text)
+    result = hybrid(env, "o nha mo ERP thi bat VPN")
+    hits, trace = result["hits"], result["trace"]
+    assert hits[0]["document_id"] == target and hits[0]["score_type"] == "rrf"
+    assert trace["mode"] == "hybrid" and trace["fusion"] == {"method": "rrf", "k": 60}
+    assert trace["lexical_candidate_count"] >= 1 and trace["lexical_sql_rejected_count"] == 0
+    ranks = trace["source_ranks"]
+    assert ranks[0]["chunk_id"] == hits[0]["chunk_id"] and ranks[0]["lexical"] == 1
+    assert [r["chunk_id"] for r in ranks] == [h["chunk_id"] for h in hits]
+    assert all(set(r) == {"chunk_id", "dense", "lexical"} for r in ranks)  # IDs/ranks, no text
+    assert "lexical_retrieval" in result["timings_ms"]
+    dense = hybrid(env, "o nha mo ERP thi bat VPN", mode="dense")
+    assert "fusion" not in dense["trace"] and "lexical_retrieval" not in dense["timings_ms"]
+    assert {h["score_type"] for h in dense["hits"]} == {"cosine_similarity"}
+
+
+def test_hybrid_respects_top_k(lexical_env):
+    env = lexical_env
+    for n in range(3):
+        env.ingest(f"Quy định kho số {n}: kiểm kê hàng tháng.")
+    assert len(hybrid(env, "kiem ke kho", top_k=2)["hits"]) == 2
+
+
+def test_hybrid_revalidates_both_branches_in_sql(lexical_env, monkeypatch):
+    env = lexical_env
+    doc = env.ingest("Biên bản BM-KHO-07 lập khi kiểm kê lệch trên 2%.")
+    original = env.vector.query_sparse
+
+    def delete_after_query(*args, **kwargs):
+        result = original(*args, **kwargs)
+        with env.sessions() as db:
+            document = db.get(Document, uuid.UUID(doc))
+            document.status, document.lifecycle_version = "deleting", document.lifecycle_version + 1
+            db.commit()
+        return result
+
+    monkeypatch.setattr(env.vector, "query_sparse", delete_after_query)
+    result = hybrid(env, "BM-KHO-07")
+    assert result["hits"] == [] and result["reason_code"] == "no_retrieval_hits"
+    assert result["trace"]["sql_rejected_count"] == 1  # dense candidate rejected
+    assert result["trace"]["lexical_sql_rejected_count"] == 1  # keyword candidate rejected
+
+
+def test_hybrid_vector_failure_is_an_error_not_empty_success(lexical_env, monkeypatch):
+    env = lexical_env
+    env.ingest("Tổng đài nhận cuộc gọi thứ Bảy.")
+
+    def fail(*args, **kwargs):
+        raise WorkerError("vector_timeout", True)
+
+    monkeypatch.setattr(env.vector, "query_sparse", fail)
+    with pytest.raises(AppError) as error:
+        hybrid(env, "tong dai")
+    assert (error.value.status_code, error.value.code) == (503, "retrieval_unavailable")

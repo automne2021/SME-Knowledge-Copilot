@@ -13,6 +13,7 @@ from app.core.errors import AppError
 from app.models import Chunk, Document, DocumentRevision, Folder
 from app.services.chunking import E5TokenCounter
 from app.services.embeddings import LocalEmbedder, content_hash, frozen_profile, validate_vectors
+from app.services.lexical import query_vector
 from app.services.vectors import QdrantIndex
 from app.services.worker_errors import WorkerError
 
@@ -202,11 +203,37 @@ def revalidate_candidates(
     return hits
 
 
+RETRIEVAL_MODES = ("dense", "hybrid")
+
+
+def check_mode(mode, settings):
+    """Reject before any run/model work: unknown modes, or hybrid without a keyword index."""
+    if mode not in RETRIEVAL_MODES:
+        raise AppError(422, "unsupported_retrieval_mode", "Chế độ truy xuất không được hỗ trợ.")
+    if mode == "hybrid" and not settings.lexical_index_enabled:
+        raise AppError(
+            422, "unsupported_retrieval_mode", "Index chưa bật lớp từ khóa nên chưa hỗ trợ hybrid."
+        )
+    return mode
+
+
+def rrf_fuse(rankings: dict[str, list[str]], k: int) -> list[tuple[str, float, dict]]:
+    """Reciprocal Rank Fusion over already-validated ranked IDs. Ranks only: cosine and BM25
+    scores are on different scales and are never added. Ties break on ID for determinism."""
+    scores: dict[str, float] = {}
+    ranks: dict[str, dict] = {}
+    for source, ids in rankings.items():
+        for rank, item in enumerate(ids, 1):
+            scores[item] = scores.get(item, 0.0) + 1 / (k + rank)
+            ranks.setdefault(item, dict.fromkeys(rankings))[source] = rank
+    order = sorted(scores, key=lambda item: (-scores[item], item))
+    return [(item, scores[item], ranks[item]) for item in order]
+
+
 def search(db, user, payload, settings, runtime_factory, deadline=None):
     started = time.perf_counter()
     workspace_id = user.workspace_id
-    if payload.mode != "dense":
-        raise AppError(422, "unsupported_retrieval_mode", "P0 chỉ hỗ trợ dense retrieval.")
+    mode = check_mode(payload.mode, settings)
     snapshots = _snapshots(
         db, workspace_id, payload.filters.document_ids, payload.filters.folder_ids
     )
@@ -215,7 +242,7 @@ def search(db, user, payload, settings, runtime_factory, deadline=None):
     db.commit()
     top_k = payload.top_k or settings.retrieval_top_k
     trace = {
-        "mode": "dense",
+        "mode": mode,
         "candidate_k": settings.retrieval_candidate_k,
         "requested_top_k": top_k,
         "candidate_count": 0,
@@ -226,19 +253,25 @@ def search(db, user, payload, settings, runtime_factory, deadline=None):
         "score_threshold": settings.retrieval_score_threshold,
         "resolved_document_ids": sorted(str(row["id"]) for row in snapshots),
     }
+    if mode == "hybrid":
+        trace.update(
+            fusion={"method": "rrf", "k": settings.retrieval_rrf_k},
+            lexical_candidate_count=0,
+            lexical_sql_rejected_count=0,
+            source_ranks=[],
+        )
+    lexical_ms = 0.0
 
     def response(hits, reason, embedding=0.0, retrieval=0.0, sql=0.0):
-        return {
-            "hits": hits,
-            "reason_code": reason,
-            "trace": trace,
-            "timings_ms": {
-                "embedding": round(embedding, 3),
-                "retrieval": round(retrieval, 3),
-                "sql_validation": round(sql, 3),
-                "total": round((time.perf_counter() - started) * 1000, 3),
-            },
+        timings = {
+            "embedding": round(embedding, 3),
+            "retrieval": round(retrieval, 3),
+            "sql_validation": round(sql, 3),
         }
+        if mode == "hybrid":
+            timings["lexical_retrieval"] = round(lexical_ms, 3)
+        timings["total"] = round((time.perf_counter() - started) * 1000, 3)
+        return {"hits": hits, "reason_code": reason, "trace": trace, "timings_ms": timings}
 
     if not snapshots:
         return response([], "no_ready_documents")
@@ -275,6 +308,23 @@ def search(db, user, payload, settings, runtime_factory, deadline=None):
             retrieval_ms = (time.perf_counter() - before) * 1000
         finally:
             runtime.lock.release()
+        lexical_candidates = []
+        if mode == "hybrid":
+            if not profile.get("lexical"):
+                raise AppError(503, "retrieval_unavailable", "Index chưa có lớp từ khóa.")
+            sparse = query_vector(payload.query)
+            before = time.perf_counter()
+            if sparse is not None:
+                # Same workspace/generation/index filter as dense; SQL revalidation follows.
+                lexical_candidates = runtime.vector.query_sparse(
+                    sparse,
+                    workspace_id,
+                    [row["active_generation_id"] for row in allowed.values()],
+                    profile["index_version"],
+                    settings.retrieval_candidate_k,
+                    **({"deadline": deadline} if deadline is not None else {}),
+                )
+            lexical_ms = (time.perf_counter() - before) * 1000
     except WorkerError as exc:
         if deadline is not None and time.monotonic() >= deadline:
             raise AppError(504, "model_timeout", "Truy vấn vượt thời gian cho phép.") from None
@@ -293,6 +343,28 @@ def search(db, user, payload, settings, runtime_factory, deadline=None):
         score_type="cosine_similarity",
         threshold=settings.retrieval_score_threshold,
     )
+    if mode == "hybrid":
+        # The calibrated cosine threshold (if any) applies to the dense branch only.
+        lexical_trace = {}
+        lexical_hits = revalidate_candidates(
+            db, workspace_id, allowed, profile, lexical_candidates, lexical_trace, "bm25"
+        )
+        trace["lexical_candidate_count"] = len(lexical_candidates)
+        trace["lexical_sql_rejected_count"] = lexical_trace["sql_rejected_count"]
+        by_id = {hit["chunk_id"]: hit for hit in lexical_hits} | {
+            hit["chunk_id"]: hit for hit in hits
+        }
+        fused = rrf_fuse(
+            {
+                "dense": [hit["chunk_id"] for hit in hits],
+                "lexical": [hit["chunk_id"] for hit in lexical_hits],
+            },
+            settings.retrieval_rrf_k,
+        )[:top_k]
+        hits = [
+            {**by_id[chunk_id], "score": score, "score_type": "rrf"} for chunk_id, score, _ in fused
+        ]
+        trace["source_ranks"] = [{"chunk_id": chunk_id, **ranks} for chunk_id, _, ranks in fused]
     reason = (
         None
         if hits

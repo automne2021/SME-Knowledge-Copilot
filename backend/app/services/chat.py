@@ -30,7 +30,7 @@ from app.services.answering import (
 )
 from app.services.embeddings import content_hash
 from app.services.privacy import evidence_provenance
-from app.services.retrieval import search
+from app.services.retrieval import check_mode, search
 
 
 def input_hash(payload):
@@ -378,8 +378,7 @@ def publish(db, user, run_id, evidence, answer, trace, reason, timings, deadline
 def query(
     db, user, payload, settings, runtime_factory, provider_factory, capacity, *, observer=None
 ):
-    if payload.retrieval_mode != "dense":
-        raise AppError(422, "unsupported_retrieval_mode", "P0 chỉ hỗ trợ dense retrieval.")
+    check_mode(payload.retrieval_mode, settings)
     # Pin a settings snapshot rather than reading mutable global config between calls.
     settings = settings.model_copy(deep=True)
     started = time.monotonic()
