@@ -61,6 +61,10 @@ Kết hợp tìm kiếm từ khóa với dense retrieval, sau đó thử thêm r
 
 - Viết script trong `eval/` dựng chỉ mục lexical tạm cho corpus v2 và chạy trên `dev2`.
 - **Đầu ra:** report so sánh A và B (Recall@5 theo slice, latency, công sức triển khai), cùng **khuyến nghị**. Dừng lại để người dùng chọn.
+- **Kết quả 03/12/2026** ([report](../hybrid-spike-20261203.md), K-127). Đo trên dev2 với 22 câu có đáp án:
+  - R@5: dense 0,841; A 0,735; **B 0,932**; dense+A 0,773; dense+B 0,909.
+  - Câu không dấu: B tìm được 6/6, dense 4/6.
+  - Khuyến nghị **B**. Chờ người dùng chọn.
 
 ### T2 — Lớp lexical (theo phương án đã chọn)
 

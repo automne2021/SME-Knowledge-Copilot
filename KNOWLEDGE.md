@@ -387,7 +387,7 @@ Mức học: **in đậm** = nên đọc chi tiết trong archive; thường = �
 |---|---|
 | Tổng quan, kiến trúc | **K-001**, **K-004**, K-009 |
 | Ingestion | **K-003**, **K-043**, **K-044**, **K-045**, **K-046**, **K-051**, **K-116** |
-| Embedding, retrieval, mở nguồn | **K-002**, **K-029**, **K-030**, **K-050**, **K-055**, **K-056**, **K-057**, **K-059**, **K-117** |
+| Embedding, retrieval, mở nguồn | **K-002**, **K-029**, **K-030**, **K-050**, **K-055**, **K-056**, **K-057**, **K-059**, **K-117**, **K-127** |
 | Context, sinh câu trả lời, trích dẫn | **K-006**, K-031, **K-035**, **K-062**, **K-063**, **K-065**, **K-099**, **K-117** |
 | Worker, đồng thời | **K-005**, **K-038**, **K-049**, **K-052**, **K-064**, **K-070**, **K-071**, **K-116** |
 | Xóa, quyền riêng tư | **K-008**, **K-068**, **K-069** |
@@ -592,3 +592,37 @@ Mỗi mục: **K-số — tiêu đề** · ngày · loại · 2–5 dòng (quy�
 - **`compare`** từ chối khi khác dataset, split hoặc tập câu, để không so sánh hai thứ khác nhau.
 - **Kết quả đo (dev2, 22 câu có đáp án, E5-small dense):** R@5 0,841, MRR@5 0,811, nDCG@5 0,785, Hit@5 0,909; no_diacritics R@5 0,667 (2/6 câu trượt hẳn). Ingest 62,5 s, search p50 98 ms. Đây là mốc cho tính năng 02.
 - **Xem lại khi:** search API nhận lịch sử hội thoại (roadmap 06, khi đó câu nối tiếp nên gửi kèm lịch sử); có OCR (bỏ loại trừ scan); hoặc chạy `test2` cho một cấu hình đã chốt (cần ngân sách và xác nhận riêng).
+
+### K-127 — Spike từ khóa tiếng Việt: BM25 sparse (Qdrant) thắng `ts_rank_cd` (PostgreSQL)
+
+03/12/2026 · retrieval, evaluation · **đề xuất, chờ người dùng chọn** (02-T1, chỉ đo, chưa vào code chính).
+- **Bối cảnh:** dense E5 trượt câu không dấu (no_diacritics R@5 0,667 trên dev2). Từ khóa thường bắt được mã biểu mẫu và câu không dấu mà embedding bỏ sót.
+- **Tách từ không thêm thư viện:**
+  - Chuẩn NFC, chữ thường, âm tiết theo ký tự chữ/số, cộng bigram âm tiết liền nhau để xấp xỉ từ ghép.
+  - Tài liệu index cả dạng có dấu và dạng bỏ dấu (gồm `đ`→`d`). Câu hỏi giữ nguyên dạng của nó, để câu có dấu không khớp nhầm ("bán" ≠ "bạn") còn câu không dấu vẫn tìm được văn bản có dấu.
+  - `pyvi` và `underthesea` chưa cần, vì bigram đã đủ cho kết quả dưới đây.
+- **Hai phương án:**
+  - **A:** `tsvector` + GIN + `ts_rank_cd` trong PostgreSQL.
+  - **B:** named sparse vector trong Qdrant với `modifier: idf`. Trọng số tài liệu là phần tần suất từ của BM25 (`k1=1,2`, `b=0,75`), nên tích với IDF chính là BM25. Ứng viên vẫn được kiểm tra lại bằng SQL.
+- **Gộp kết quả:** RRF `k=60`, chỉ dùng thứ hạng. Cosine và điểm BM25 không cùng thang đo nên không cộng điểm thô.
+- **Kết quả đo (dev2, 22 câu có đáp án, top-10):**
+
+  | Cấu hình | R@5 | MRR@5 | Câu không dấu |
+  |---|---:|---:|---:|
+  | dense | 0,841 | 0,811 | 4/6 |
+  | A | 0,735 | — | — |
+  | B | 0,932 | 0,902 | 6/6 |
+  | dense+A | 0,773 | — | — |
+  | dense+B | 0,909 | 0,852 | — |
+
+  Search p50 của B: 7 ms. Cấu hình dense tái tạo đúng từng số của baseline 01-T5.
+- **Vì sao A thua:** `ts_rank_cd` không có IDF, nên các từ thông dụng như "thì", "có", "là" kéo các chunk dài lên đầu. Gộp với A còn làm dense kém đi.
+- **Bài học về RRF:** chunk chỉ đứng hạng 1 ở một nguồn được 1/61 điểm, có thể thua chunk đứng giữa cả hai danh sách. Vì thế dense+B để mất v2q054, câu mà B một mình xếp hạng 1. Ở T4 cần thử k hoặc trọng số theo nguồn, chỉ trên dev2.
+- **Đánh đổi của B:**
+  - Phải index lại Qdrant với index version mới, và cần ánh xạ từ sang chỉ số ổn định (hash) thay cho từ điển.
+  - Đổi lại không cần migration SQL. Nếu sparse nằm chung point với dense thì publish, verify và xóa dùng đúng luồng đã kiểm chứng.
+- **Giới hạn:**
+  - Chỉ có 22 câu: B hơn dense 6 câu, kém 2 câu (đều là câu nối tiếp).
+  - Câu hỏi do AI soạn từ chính tài liệu nên có thể thiên về khớp từ khóa.
+  - Chưa chạy `test2`.
+- **Xem lại khi:** `test2` cho kết quả ngược với dev2; có câu hỏi thật từ người dùng (phản hồi, roadmap 07); hoặc corpus lớn hơn nhiều, khi đó dung lượng index và từ đồng âm sau khi bỏ dấu mới đáng lo.

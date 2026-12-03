@@ -1,0 +1,60 @@
+{
+  "run_id": "lexical_spike_20261203T080737Z_63d1eb4b/hybrid_a",
+  "dataset": "eval\\snapshots\\reviewed-v2",
+  "dataset_manifest_sha256": "6d2c136c7606d15782327784a8df2818ffab648d8494fc2079f65933fb0b2c75",
+  "split": "dev2",
+  "config_id": "hybrid_a",
+  "dense_config_id": "dense-e5-small-source-v1-350-o50-v2",
+  "config_sha256": "3b317cfd8d91ab302d5981feca937b719d46b14ffef774624a12bf5998758d87",
+  "embedder": "real-e5",
+  "profile_index_version": "9851b494ba14e5a4370604ac33064d65b40690b990118fce057e4fbcb5afc4a4",
+  "llm_calls": 0,
+  "api_model_spend_usd": 0,
+  "follow_up_query": "question_only_no_history",
+  "excluded_questions": [
+    {
+      "id": "v2q061",
+      "reason": "pending_ocr"
+    },
+    {
+      "id": "v2q062",
+      "reason": "pending_ocr"
+    },
+    {
+      "id": "v2q063",
+      "reason": "pending_ocr"
+    },
+    {
+      "id": "v2q064",
+      "reason": "pending_ocr"
+    }
+  ],
+  "spike": {
+    "tokenizer": "nfc-lower syllables + adjacent bigrams; doc indexes accented and accent-stripped forms; query keeps its own form",
+    "option_a": "postgres side table tsvector + GIN, ts_rank_cd(normalization 0), OR query",
+    "option_b": "qdrant sparse modifier=idf, doc BM25 tf k1=1.2 b=0.75, query weights 1, SQL revalidation",
+    "fusion": "RRF k=60, top-20 per source",
+    "scored_top_k": 10,
+    "latency_note": "hybrid latency = dense + lexical + fusion measured sequentially; dense is the in-process retrieval service (no HTTP)"
+  },
+  "git_commit": "49698c562009db07f2632e38613aed27ef9c215a",
+  "working_tree_dirty": true,
+  "cleanup_completed": true,
+  "status": "completed",
+  "ingest_seconds": 62.406,
+  "run_seconds": 71.296,
+  "builds": {
+    "chunks": 177,
+    "option_a": {
+      "build_seconds": 0.444,
+      "index_bytes": 3416064,
+      "postings": 86522
+    },
+    "option_b": {
+      "build_seconds": 0.602,
+      "vocabulary": 24327,
+      "postings": 86522,
+      "points": 177
+    }
+  }
+}
