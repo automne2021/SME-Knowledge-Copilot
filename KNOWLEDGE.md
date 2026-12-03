@@ -581,3 +581,14 @@ Mỗi mục: **K-số — tiêu đề** · ngày · loại · 2–5 dòng (quy�
 - **Kiểm chứng:** 13 test publisher (thành công, chạy lại idempotent, 9 trường hợp từ chối); eval 478/478.
 - **Giới hạn:** `mapping.json` vẫn mang hash câu draft (gold không đổi). Hai phiếu cá nhân giống nhau, nên v2 không được mô tả là duyệt độc lập.
 - **Xem lại khi:** OCR (roadmap 08) cần remap scan → publish `reviewed-v3`; hoặc cần duyệt lại câu hỏi → version mới, không sửa snapshot.
+
+### K-126 — Runner hồi quy v2: dùng lại bộ chấm gold, không sửa runner v1
+
+03/12/2026 · evaluation, retrieval · đã triển khai (01-T5).
+- **Chọn:** `eval/regression.py` viết harness riêng (setup, ingest, search, dọn dẹp) và dùng lại `retrieval_gold` cùng `span_metrics`, qua một hàm chuyển đổi mapping v2 sang định dạng v1.
+  - **Phương án khác chưa chọn:** refactor `run_retrieval_eval.py` thành thư viện chung (đụng runner đã đóng băng của số liệu M1, rủi ro làm mốc v1 không tái lập được); viết bộ chấm mới (mất các kiểm tra gold lệch dữ liệu ingest đã được chứng minh ở Bước 07).
+  - **Đánh đổi:** khoảng 80 dòng setup và dọn dẹp bị lặp. Khi có runner thứ ba thì nên tách chung.
+- **Metric:** thêm nDCG@5 (relevance nhị phân theo evidence group, mỗi group chỉ tính một lần ở hạng đầu tiên được phủ đủ) và metric theo slice có mẫu số. Lỗi kỹ thuật tính 0 điểm, không bỏ khỏi mẫu số.
+- **`compare`** từ chối khi khác dataset, split hoặc tập câu, để không so sánh hai thứ khác nhau.
+- **Kết quả đo (dev2, 22 câu có đáp án, E5-small dense):** R@5 0,841, MRR@5 0,811, nDCG@5 0,785, Hit@5 0,909; no_diacritics R@5 0,667 (2/6 câu trượt hẳn). Ingest 62,5 s, search p50 98 ms. Đây là mốc cho tính năng 02.
+- **Xem lại khi:** search API nhận lịch sử hội thoại (roadmap 06, khi đó câu nối tiếp nên gửi kèm lịch sử); có OCR (bỏ loại trừ scan); hoặc chạy `test2` cho một cấu hình đã chốt (cần ngân sách và xác nhận riêng).

@@ -193,7 +193,20 @@ $env:PYTHONPATH='backend;.'
   - Ghi snapshot bất biến qua staging; chạy lại chỉ xác nhận.
 - **Điểm chính loại slice scan** (`excluded_from_primary_score`, lý do `pending_ocr`) cho tới khi có OCR (roadmap 08).
 - **`--verify` của builder** không so nội dung ba phiếu duyệt, vì người đã điền.
-- Chi tiết: [report 01-T4](../docs/eval-v2-publish-20261203.md). Runner hồi quy trên v2 là 01-T5.
+- Chi tiết: [report 01-T4](../docs/eval-v2-publish-20261203.md).
+
+### Hồi quy retrieval v2 — 01-T5
+
+```powershell
+$env:PYTHONPATH='backend;.'
+.\backend\.venv\Scripts\python.exe -B -m eval.regression --dataset eval/snapshots/reviewed-v2 --split dev2 --config eval/configs/dense-e5-v2.json
+.\backend\.venv\Scripts\python.exe -B -m eval.compare eval/reports/<baseline> eval/reports/<candidate>
+```
+
+- Cần `TEST_DATABASE_URL` hợp lệ cùng PostgreSQL và Qdrant đang chạy. Runner ingest vào workspace và collection tạm rồi dọn sạch. **Không gọi LLM.** Chỉ cho chạy `dev2`.
+- Output `eval/reports/regression_<config>_<timestamp>/`: `manifest.json`, `metrics.json` (tổng và theo slice), `per_question.jsonl`, `summary.md`, `ingestion.json`, `config.json`.
+- Các câu trong `excluded_from_primary_score` (scan) được liệt kê trong manifest, không tính điểm. Câu nối tiếp chỉ gửi câu hỏi cuối.
+- Baseline dense E5 dev2: [report](../docs/eval-v2-regression-20261203.md).
 
 ## Chỉ số bắt buộc M1
 

@@ -145,6 +145,9 @@ Xem [report và giới hạn](../eval-v2-draft-20261118.md); không tự tính t
 
 - Viết `eval/regression.py` và `eval/compare.py` kèm test (dùng fake embedder cho unit test, một test SQL/Qdrant thật cho luồng ingest → search).
 - Chạy baseline dense hiện tại trên `dev2`; lưu report làm **mốc so sánh** cho tính năng 02.
+- **Xong 03/12/2026** ([report](../eval-v2-regression-20261203.md)):
+  - `eval/regression.py`, `eval/compare.py`, config `eval/configs/dense-e5-v2.json`.
+  - Baseline dense E5 trên dev2 (22 câu có đáp án): R@5 0,841, MRR@5 0,811, nDCG@5 0,785; điểm yếu nhất là slice không dấu (R@5 0,667).
 
 ## Số đo bắt buộc trong report
 

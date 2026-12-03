@@ -1,0 +1,47 @@
+{
+  "run_id": "regression_dense-e5-small-source-v1-350-o50-v2_20261203T045656Z_94e3d5c5",
+  "dataset": "eval\\snapshots\\reviewed-v2",
+  "dataset_manifest_sha256": "6d2c136c7606d15782327784a8df2818ffab648d8494fc2079f65933fb0b2c75",
+  "split": "dev2",
+  "config_id": "dense-e5-small-source-v1-350-o50-v2",
+  "config_sha256": "f2e7aa3c5dd0fa8eb7989ca6f2ec19342ee64756c67923daede742683e3cff04",
+  "embedder": "real-e5",
+  "profile_index_version": "9851b494ba14e5a4370604ac33064d65b40690b990118fce057e4fbcb5afc4a4",
+  "llm_calls": 0,
+  "api_model_spend_usd": 0,
+  "follow_up_query": "question_only_no_history",
+  "excluded_questions": [
+    {
+      "id": "v2q061",
+      "reason": "pending_ocr"
+    },
+    {
+      "id": "v2q062",
+      "reason": "pending_ocr"
+    },
+    {
+      "id": "v2q063",
+      "reason": "pending_ocr"
+    },
+    {
+      "id": "v2q064",
+      "reason": "pending_ocr"
+    }
+  ],
+  "skipped_documents": [
+    {
+      "document_id": "D13",
+      "reason": "needs_ocr"
+    },
+    {
+      "document_id": "D14",
+      "reason": "needs_ocr"
+    }
+  ],
+  "git_commit": "c4f14f6376b980045b1c1915abfc9827145b66cc",
+  "working_tree_dirty": true,
+  "cleanup_completed": true,
+  "status": "completed",
+  "ingest_seconds": 62.483,
+  "run_seconds": 70.105
+}

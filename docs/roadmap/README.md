@@ -164,14 +164,15 @@ Người lập plan sửa mục này khi thứ tự thay đổi. Codex đọc m�
    - Chạy lại backend full và eval full, cập nhật [report draft](../eval-v2-draft-20261118.md) và bảng trạng thái (01 = 5/7).
    - Không sửa câu hỏi, worksheet hay phiếu duyệt.
    - Kết quả: backend 418/418, eval 464/464, Ruff đạt; 01 = 5/7. Xem [cập nhật đóng gate](../eval-v2-draft-20261118.md#23112026--đóng-gate-backend-01-t3). Dừng chờ người duyệt nhãn, không tự làm T4.
-2. **Xong 03/12:** người dùng ký duyệt sau AI duyệt trước; 01-T4 đã publish `eval/snapshots/reviewed-v2` ([report](../eval-v2-publish-20261203.md)). Việc tiếp theo là **01-T5**. Câu chữ cũ của bước này giữ bên dưới để tham khảo.
+2. **Xong 03/12:** người dùng ký duyệt sau AI duyệt trước; 01-T4 đã publish `eval/snapshots/reviewed-v2` ([report](../eval-v2-publish-20261203.md)). Ngày 03/12 làm tiếp 01-T5 (runner hồi quy và baseline dev2, [report](../eval-v2-regression-20261203.md)); **tính năng 01 xong**. Việc tiếp theo: merge `feat/01-eval-v2` vào `main` (cần xác nhận riêng), rồi **02-T1**. Tính năng 02 so với baseline bằng `python -B -m eval.compare <baseline> <candidate>`. Câu chữ cũ của bước này giữ bên dưới để tham khảo.
    - **Người dùng duyệt nhãn** (Nhân: `reviewer-a.csv`, Vy: `reviewer-b.csv`, độc lập).
    - **Codex không điền, không gợi ý đáp án vào phiếu**, không chạy T4 khi phiếu còn `pending`.
 3. **01-T4 → 01-T5 → 02-T1 … 02-T5**, mỗi task một đợt xác nhận.
 4. **Dọn legacy** (nhóm C/A/B trong [kiểm kê](../legacy-inventory-20261120.md)): chỉ làm khi người dùng giao rõ; chưa có mã task.
 
 **Lưu ý chung:**
-- Mã KNOWLEDGE tiếp theo: **K-126** (K-124: AI duyệt trước; K-125: publish reviewed-v2).
+- Mã KNOWLEDGE tiếp theo: **K-127** (K-124: AI duyệt trước; K-125: publish reviewed-v2; K-126: runner hồi quy).
+- **Baseline cho 02:** `eval/reports/regression_dense-e5-small-source-v1-350-o50-v2_20261203T045656Z_94e3d5c5/`.
 - **Mô tả bộ v2** trong report, README và CV: *"AI-drafted, source-verified questions with human review of flagged items and a random audit sample."* Không gọi là hai người duyệt độc lập. Điểm chính của v2 loại 8 câu scan (`excluded_from_primary_score`).
   - `main` đã dùng tới K-122 (trống K-114). Nhánh eval dùng K-114, nên khi merge giữ nguyên, không đánh số lại.
 - Hộp xác nhận phá hủy (xóa) mới phải truyền `initialFocus` vào nút **Hủy** của `Dialog` (00-T2, K-121); hộp nhập liệu giữ mặc định.
@@ -184,7 +185,7 @@ Codex cập nhật bảng này ở cuối mỗi task. Tiến độ roadmap tính
 | # | Tính năng | Task xong / tổng | Trạng thái | Nhánh | Report |
 |---|---|---|---|---|---|
 | 00 | [Dọn nợ kỹ thuật](00-housekeeping.md) | 5/5 | Xong (T1–T5); dọn legacy theo [kiểm kê](../legacy-inventory-20261120.md) chờ người dùng quyết | `feat/00-housekeeping` | [00-T1 — Heartbeat](../housekeeping-20261115.md#00-t1--ổn-định-test-heartbeat), [00-T4 — GIF demo](../housekeeping-20261115.md) |
-| 01 | [Mở rộng eval](01-eval-expansion.md) ([spec corpus](01-corpus-v2-spec.md)) | 6/7 | T1–T4 xong; snapshot `reviewed-v2` publish 03/12 ([report](../eval-v2-publish-20261203.md)); T5 chưa bắt đầu | `feat/01-eval-v2` | [01-T1 — Schema v2](../eval-v2-20261115.md), [01-T2a — Corpus](../corpus-v2-20261115.md), [01-T2b — Văn bản dài và Markdown](../corpus-v2-20261115.md#01-t2b--d01-d06-d07-d08), [01-T2c — Chốt 14 tài liệu](../corpus-v2-20261115.md#01-t2c--d09d14-chốt-corpus), [01-T3 — Draft và đóng gate](../eval-v2-draft-20261118.md#23112026--đóng-gate-backend-01-t3) |
+| 01 | [Mở rộng eval](01-eval-expansion.md) ([spec corpus](01-corpus-v2-spec.md)) | 7/7 | Xong. Snapshot `reviewed-v2` ([report](../eval-v2-publish-20261203.md)); runner hồi quy và baseline dense dev2 ([report](../eval-v2-regression-20261203.md)), chưa merge vào `main` | `feat/01-eval-v2` | [01-T1 — Schema v2](../eval-v2-20261115.md), [01-T2a — Corpus](../corpus-v2-20261115.md), [01-T2b — Văn bản dài và Markdown](../corpus-v2-20261115.md#01-t2b--d01-d06-d07-d08), [01-T2c — Chốt 14 tài liệu](../corpus-v2-20261115.md#01-t2c--d09d14-chốt-corpus), [01-T3 — Draft và đóng gate](../eval-v2-draft-20261118.md#23112026--đóng-gate-backend-01-t3) |
 | 02 | [Hybrid search](02-hybrid-search-reranker.md) | 0/5 | Chưa bắt đầu | — | — |
 | 03 | [Thư mục](03-folders-scoped-qa.md) | 4/4 | Xong. T1–T4 kiểm chứng tự động; người dùng kiểm tra UI trên trình duyệt 20/11 (tạm ổn); DB development đã migrate lên `20261118_folders` | `feat/03-folders` | [03-T1 — Schema và API](../folders-20261118.md), [03-T2 — Gán tài liệu](../folders-20261119.md), [03-T3 — Search/chat scope](../folders-20261119.md#03-t3--lọc-theo-thư-mục-khi-search-và-chat), [03-T4 — UI](../folders-20261119.md#03-t4--ui-thư-mục-tài-liệu-và-phạm-vi-hỏi-đáp) |
 | 04 | [Retrieval nhận biết bảng](04-table-aware-retrieval.md) | 0/3 | Chưa bắt đầu | — | — |
