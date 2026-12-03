@@ -7,6 +7,7 @@ import uuid
 
 import httpx
 
+from app.services.embeddings import content_hash
 from app.services.worker_errors import WorkerError
 
 
@@ -57,23 +58,26 @@ class QdrantIndex:
         except (KeyError, ValueError, TypeError) as exc:
             raise WorkerError("invalid_vector_response") from exc
 
-    def ensure_collection(self, embedding_hash):
+    def ensure_collection(self, embedding_hash, lexical=None):
         info = self._request("GET", allow_missing=True)
         if info is None:
+            body = {
+                "vectors": {"size": 384, "distance": "Cosine"},
+                "metadata": {"embedding_hash": embedding_hash},
+            }
+            if lexical:
+                # Same point carries the dense (unnamed) and the keyword (named sparse) vector,
+                # so publish/verify/delete keep one lifecycle. IDF is computed by Qdrant.
+                body["sparse_vectors"] = {lexical["vector_name"]: {"modifier": lexical["modifier"]}}
+                body["metadata"]["lexical_hash"] = content_hash(lexical)
             try:
-                self._request(
-                    "PUT",
-                    json={
-                        "vectors": {"size": 384, "distance": "Cosine"},
-                        "metadata": {"embedding_hash": embedding_hash},
-                    },
-                )
+                self._request("PUT", json=body)
             except WorkerError:
                 # A second worker may have created it concurrently. Re-read and validate.
                 if self._request("GET", allow_missing=True) is None:
                     raise
             info = self._request("GET")
-        self._validate_collection(info, embedding_hash)
+        self._validate_collection(info, embedding_hash, lexical)
         existing = info.get("payload_schema", {})
         for field in (
             "workspace_id",
@@ -90,16 +94,17 @@ class QdrantIndex:
                     json={"field_name": field, "field_schema": "keyword"},
                 )
 
-    def check_collection(self, embedding_hash, deadline=None):
+    def check_collection(self, embedding_hash, deadline=None, lexical=None):
         info = self._request("GET", allow_missing=True, deadline=deadline)
         if info is None:
             raise WorkerError("vector_unavailable", True)
-        self._validate_collection(info, embedding_hash)
+        self._validate_collection(info, embedding_hash, lexical)
 
     @staticmethod
-    def _validate_collection(info, embedding_hash):
+    def _validate_collection(info, embedding_hash, lexical=None):
         config = info.get("config", {})
-        vector = config.get("params", {}).get("vectors", {})
+        params = config.get("params", {})
+        vector = params.get("vectors", {})
         metadata = config.get("metadata", info.get("metadata", {})) or {}
         if (
             vector.get("size") != 384
@@ -107,6 +112,13 @@ class QdrantIndex:
             or metadata.get("embedding_hash") != embedding_hash
         ):
             raise WorkerError("vector_fingerprint_mismatch")
+        if lexical:
+            sparse = (params.get("sparse_vectors") or {}).get(lexical["vector_name"]) or {}
+            if sparse.get("modifier") != lexical["modifier"] or metadata.get(
+                "lexical_hash"
+            ) != content_hash(lexical):
+                # A dense-only collection (or another tokenizer/BM25 config) is never reused.
+                raise WorkerError("vector_fingerprint_mismatch")
 
     def query(self, vector, workspace_id, generations, index_version, limit, deadline=None):
         result = self._request(
@@ -115,6 +127,32 @@ class QdrantIndex:
             deadline=deadline,
             json={
                 "query": vector,
+                "limit": limit,
+                "with_payload": True,
+                "with_vector": False,
+                "filter": {
+                    "must": [
+                        {"key": "workspace_id", "match": {"value": str(workspace_id)}},
+                        {"key": "generation_id", "match": {"any": [str(g) for g in generations]}},
+                        {"key": "index_version", "match": {"value": index_version}},
+                    ]
+                },
+            },
+        )
+        if not isinstance(result, dict) or not isinstance(result.get("points"), list):
+            raise WorkerError("invalid_vector_response")
+        if len(result["points"]) > limit:
+            raise WorkerError("invalid_vector_response")
+        return result["points"]
+
+    def query_sparse(self, sparse, workspace_id, generations, index_version, limit, deadline=None):
+        result = self._request(
+            "POST",
+            "/points/query",
+            deadline=deadline,
+            json={
+                "query": sparse,
+                "using": "text",
                 "limit": limit,
                 "with_payload": True,
                 "with_vector": False,
@@ -142,11 +180,11 @@ class QdrantIndex:
     def generation_filter(generation_id):
         return {"must": [{"key": "generation_id", "match": {"value": str(generation_id)}}]}
 
-    def scroll(self, generation_id=None):
+    def scroll(self, generation_id=None, with_vector=False):
         offset = None
         seen_offsets = set()
         while True:
-            body = {"limit": 256, "with_payload": True, "with_vector": False}
+            body = {"limit": 256, "with_payload": True, "with_vector": with_vector}
             if generation_id is not None:
                 body["filter"] = self.generation_filter(generation_id)
             if offset is not None:
@@ -162,9 +200,11 @@ class QdrantIndex:
                 raise WorkerError("invalid_vector_response")
             seen_offsets.add(str(offset))
 
-    def verify(self, generation_id, expected):
+    def verify(self, generation_id, expected, sparse=None):
+        """Exact point/payload manifest; with `sparse`, each point must also carry exactly the
+        expected keyword term indices, so a dense-only upsert cannot publish."""
         actual = {}
-        for point in self.scroll(generation_id):
+        for point in self.scroll(generation_id, with_vector=["text"] if sparse else False):
             try:
                 point_id = str(uuid.UUID(str(point["id"])))
             except (KeyError, ValueError, TypeError) as exc:
@@ -175,6 +215,10 @@ class QdrantIndex:
                 or point.get("payload") != expected[point_id]
             ):
                 raise WorkerError("vector_manifest_mismatch")
+            if sparse:
+                stored = ((point.get("vector") or {}).get("text") or {}).get("indices")
+                if stored != sparse[point_id]:
+                    raise WorkerError("vector_manifest_mismatch")
             actual[point_id] = True
         if set(actual) != set(expected):
             raise WorkerError("vector_manifest_mismatch")

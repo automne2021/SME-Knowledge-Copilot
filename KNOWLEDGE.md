@@ -387,7 +387,7 @@ Mức học: **in đậm** = nên đọc chi tiết trong archive; thường = �
 |---|---|
 | Tổng quan, kiến trúc | **K-001**, **K-004**, K-009 |
 | Ingestion | **K-003**, **K-043**, **K-044**, **K-045**, **K-046**, **K-051**, **K-116** |
-| Embedding, retrieval, mở nguồn | **K-002**, **K-029**, **K-030**, **K-050**, **K-055**, **K-056**, **K-057**, **K-059**, **K-117**, **K-127** |
+| Embedding, retrieval, mở nguồn | **K-002**, **K-029**, **K-030**, **K-050**, **K-055**, **K-056**, **K-057**, **K-059**, **K-117**, **K-127**, **K-128** |
 | Context, sinh câu trả lời, trích dẫn | **K-006**, K-031, **K-035**, **K-062**, **K-063**, **K-065**, **K-099**, **K-117** |
 | Worker, đồng thời | **K-005**, **K-038**, **K-049**, **K-052**, **K-064**, **K-070**, **K-071**, **K-116** |
 | Xóa, quyền riêng tư | **K-008**, **K-068**, **K-069** |
@@ -626,3 +626,30 @@ Mỗi mục: **K-số — tiêu đề** · ngày · loại · 2–5 dòng (quy�
   - Câu hỏi do AI soạn từ chính tài liệu nên có thể thiên về khớp từ khóa.
   - Chưa chạy `test2`.
 - **Xem lại khi:** `test2` cho kết quả ngược với dev2; có câu hỏi thật từ người dùng (phản hồi, roadmap 07); hoặc corpus lớn hơn nhiều, khi đó dung lượng index và từ đồng âm sau khi bỏ dấu mới đáng lo.
+
+### K-128 — Lớp BM25 sparse: chung point với dense, bật bằng cờ, kiểm tra lại bằng SQL
+
+03/12/2026 · retrieval, ingestion · đã triển khai (02-T2), mặc định tắt. ADR [RAG-09](docs/decisions/0009-vietnamese-bm25-sparse-layer.md).
+- **Chọn:** BM25 là named sparse vector `text` trên **cùng point** với vector dense không tên.
+  - Worker tính phần tần suất từ của BM25 (`k1`, `b`, độ dài trung bình chunk lấy từ cấu hình); Qdrant nhân IDF.
+  - Từ được hash blake2b 32 bit nên không cần từ điển chung giữa worker và API.
+- **Vì sao chung point:** publish, verify, xóa, dọn orphan và reconcile đều đi theo point ID và generation. Gắn sparse vào point sẵn có thì các luồng đã kiểm chứng (bất biến 3 và 5) không phải nhân đôi. Collection sparse riêng sẽ cần đồng bộ hai nơi.
+- **Danh tính index:**
+  - Khi bật, `apply_lexical` đưa cấu hình từ khóa vào `index_version`, đồng thời ghi `lexical_hash` vào metadata collection.
+  - Collection chỉ có dense, hoặc cấu hình BM25/tách từ khác, đều bị từ chối, nên không thể trộn tài liệu index kiểu cũ với kiểu mới.
+  - Khi tắt, profile được trả về nguyên đối tượng cũ: không đổi index version, payload hay dạng vector.
+- **Verify chặt hơn:** khi bật, `verify` đọc lại vector `text` của từng point và so đúng tập term index. Point được upsert chỉ có dense thì không được publish. Đây là điều Qdrant cho thấy rõ: point thiếu sparse trả `vector: {}`.
+- **Tách hàm dùng chung:** phần kiểm tra lại bằng SQL của dense được tách thành `revalidate_candidates`; `lexical_search` gọi lại đúng hàm đó. Hai nhánh không thể lệch nhau về quy tắc phạm vi. Hành vi dense giữ nguyên: suite backend cũ đạt.
+- **Kiểm chứng:** 17 test mới trên PostgreSQL và Qdrant thật:
+  - Câu không dấu tìm được chunk có dấu; mã `BM-09` đứng đầu thay vì `BM-07`.
+  - Tài liệu `deleting` bị loại dù Qdrant còn point.
+  - Workspace khác không thấy gì, kể cả khi chỉ dùng filter của Qdrant.
+  - Generation cũ bị loại.
+  - Search dense vẫn chạy trên collection có sparse.
+  - Verify từ chối point thiếu sparse.
+  - Collection chỉ có dense bị từ chối khi bật cờ.
+- **Giới hạn:**
+  - Bật tính năng cần collection mới và ingest lại (DB development chưa làm).
+  - Độ dài trung bình 170 đo trên corpus eval v2 (172), chưa chắc đúng với tài liệu thật.
+  - API chưa dùng lớp này, nên chưa có số đo hybrid end-to-end qua API (02-T3, 02-T4).
+- **Xem lại khi:** đổi tokenizer hoặc tham số (tạo index version mới); hoặc khi có reindex tự động (roadmap 09) để bật mặc định mà không cần ingest lại thủ công.

@@ -17,6 +17,7 @@ from app.services.chunking import E5TokenCounter
 from app.services.embeddings import LocalEmbedder, frozen_profile, validate_vectors
 from app.services.ingestion import prepare_document
 from app.services.jobs import JobQueue
+from app.services.lexical import document_vector
 from app.services.orphans import OrphanCleaner
 from app.services.parsing import ParseError
 from app.services.uploads import MIMES
@@ -96,6 +97,15 @@ class IngestionWorker:
                 timings["parse_chunk_ms"] = round((time.perf_counter() - stage_start) * 1000, 3)
                 check("chunk")
                 points, identity = self.queue.persist(attempt, parsed, chunks, self.profile)
+                lexical = self.profile.get("lexical")
+                sparse = (
+                    {
+                        point["id"]: document_vector(chunk.text, lexical)
+                        for point, chunk in zip(points, chunks, strict=True)
+                    }
+                    if lexical
+                    else None
+                )
                 embedding_ms = vector_ms = 0.0
                 batch_size = self.queue.settings.embedding_batch_size
                 for offset in range(0, len(chunks), batch_size):
@@ -106,7 +116,13 @@ class IngestionWorker:
                     validate_vectors(vectors, len(texts))
                     embedding_ms += (time.perf_counter() - stage_start) * 1000
                     batch = [
-                        {**point, "vector": vector}
+                        {
+                            **point,
+                            # Dense stays the unnamed vector; keyword BM25 rides on the same point.
+                            "vector": {"": vector, "text": sparse[point["id"]]}
+                            if sparse
+                            else vector,
+                        }
                         for point, vector in zip(
                             points[offset : offset + batch_size], vectors, strict=True
                         )
@@ -118,7 +134,13 @@ class IngestionWorker:
                 check("upsert", len(chunks), len(chunks))
                 stage_start = time.perf_counter()
                 self.vector.verify(
-                    attempt.generation_id, {point["id"]: point["payload"] for point in points}
+                    attempt.generation_id,
+                    {point["id"]: point["payload"] for point in points},
+                    **(
+                        {"sparse": {key: value["indices"] for key, value in sparse.items()}}
+                        if sparse
+                        else {}
+                    ),
                 )
                 timings.update(
                     embedding_ms=round(embedding_ms, 3),
@@ -217,7 +239,7 @@ def main():
                     stop.wait(settings.worker_poll_seconds)
             return 0
         profile = frozen_profile(settings)
-        vector.ensure_collection(profile["embedding_hash"])
+        vector.ensure_collection(profile["embedding_hash"], profile.get("lexical"))
         embedder = LocalEmbedder(profile, settings)
         worker = IngestionWorker(
             queue, vector, embedder, E5TokenCounter(settings.hf_home / "hub"), profile, stop

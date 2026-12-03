@@ -1132,6 +1132,16 @@ Không load model lại theo từng request. API và worker có thể giữ hai 
 
 Nếu triển khai P1, chọn và ghi rõ **BM25 lexical** hoặc **learned sparse**; sparse của BGE-M3 không được gọi nhầm là BM25. Với BM25, pin tokenizer/word segmentation tiếng Việt và corpus statistics. Một lựa chọn thí nghiệm RRF là `sum(1 / (60 + rank))` trên union candidates; rank từ 1, hằng số 60 là tham số khởi đầu cần lưu. Cả hai nhánh phải dùng cùng scope/active revision filters trước fusion; không lấy lexical hits ngoài quyền rồi mới lọc trên UI. Đo từng thay đổi riêng để biết hybrid hay reranker tạo ra khác biệt.
 
+**Đã chọn và triển khai lớp index (02-T2, 03/12/2026, [ADR RAG-09](docs/decisions/0009-vietnamese-bm25-sparse-layer.md)):**
+- **Loại:** BM25 lexical, không phải learned sparse. Dùng named sparse vector `text` (`modifier: idf`) trên cùng point với vector dense.
+- **Tách từ:** âm tiết NFC chữ thường cộng bigram âm tiết. Tài liệu index cả dạng có dấu và bỏ dấu; câu hỏi giữ nguyên dạng.
+- **Term index:** blake2b 32 bit.
+- **Thống kê corpus:** IDF do Qdrant tính; `k1=1,2`, `b=0,75`, độ dài trung bình chunk lấy từ cấu hình.
+- **Danh tính:** cấu hình từ khóa nằm trong `index_version` và metadata collection.
+- **Publish:** verify kiểm tra từng point có đúng term indices.
+- **Phạm vi:** ứng viên đi qua cùng scope SQL và kiểm tra lại như dense.
+- **Mặc định tắt** (`LEXICAL_INDEX_ENABLED=false`). API search và chat chưa dùng lớp này cho tới 02-T3. Số đo spike ở [report 02-T1](docs/hybrid-spike-20261203.md).
+
 ### 12.3. Vì sao chưa dùng agent/RAGFlow làm core?
 
 - **Không dùng agent:** bài toán ingest/search/answer có pipeline rõ, dùng agentic orchestration làm tăng độ phức tạp không cần thiết.
@@ -1622,7 +1632,7 @@ Mẫu local trên là ví dụ cấu hình, không bắt buộc dùng LLM local 
 
 **Runtime Bước 08 (04/11/2026):** native Gemini `gemini-3.5-flash-lite`, key riêng và flags `LLM_FREE_TIER_CONFIRMED`/`LLM_QUOTA_CONFIRMED`; search/health không cần LLM key, query có evidence nhưng thiếu cấu hình trả503. Tên biến thực trong [.env.example](.env.example) là `LLM_EVIDENCE_BUDGET_TOKENS=4000`, `LLM_MAX_OUTPUT_TOKENS=800`, `LLM_CONTEXT_WINDOW_TOKENS=32768`, `LLM_SAFETY_MARGIN_TOKENS=256`, `LLM_CALL_TIMEOUT_SECONDS=120` (mặc định 60 từ 13/11/2026), `QUERY_TIMEOUT_SECONDS=150`, `LLM_MAX_CONCURRENCY=2`. Prompt `rag-v1-claims`, repair≤1 và thinking MINIMAL pin trong code/config, không nhận từ client. Context32768 là app ceiling dưới model input limit, không phải thông số tối đa model. Mẫu local/BGE phía trên là phương án khác, không được dùng thay profile E5/Gemini hiện tại nếu chưa đổi fingerprint/adapter/eval. Xem [Bước 08](docs/answering-step08.md).
 
-**Validation cấu hình:** `0 ≤ overlap < chunk_size`; token budget phải hợp context window; `candidate_k ≥ final_k ≥ 1`; heartbeat nhỏ hơn lease; timeout/retry/concurrency phải dương; dimension và fingerprint phải khớp collection. `RETRIEVAL_SCORE_THRESHOLD` rỗng nghĩa là tắt cutoff. API key có thể rỗng chỉ khi local adapter được cấu hình cho phép; không in secrets trong logs/config reports.
+**Validation cấu hình:** `0 ≤ overlap < chunk_size`; token budget phải hợp context window; `candidate_k ≥ final_k ≥ 1`; heartbeat nhỏ hơn lease; timeout/retry/concurrency phải dương; dimension và fingerprint phải khớp collection. `RETRIEVAL_SCORE_THRESHOLD` rỗng nghĩa là tắt cutoff. `LEXICAL_INDEX_ENABLED` (mặc định `false`) và `LEXICAL_AVG_CHUNK_TOKENS` (mặc định 170, từ 1 đến 10.000) thuộc danh tính index: bật hoặc đổi giá trị sẽ ra `index_version` mới, phải dùng `QDRANT_COLLECTION` mới và ingest lại; collection không khớp cấu hình từ khóa bị từ chối (`vector_fingerprint_mismatch`). API key có thể rỗng chỉ khi local adapter được cấu hình cho phép; không in secrets trong logs/config reports.
 
 **Hiện trạng Bước 01:** Settings mới tiêu thụ config DB, Qdrant, upload và storage cùng các trường LLM scaffold; FILE_STORAGE_DIR ưu tiên hơn alias legacy STORAGE_DIR. Candidate profile E5/384/CPU/chunk350 trong .env.example chưa phải kết quả chọn model và chưa được toàn bộ model/chunk adapters tiêu thụ. Ví dụ BGE ở trên vẫn là một cấu hình thí nghiệm khác cần collection/fingerprint riêng. Budget 0 USD được áp dụng khi chọn tài khoản/free tier trước Bước 03; chưa có API calls hoặc quota thực đã kiểm chứng.
 

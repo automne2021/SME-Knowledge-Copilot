@@ -77,14 +77,34 @@ def frozen_profile(settings) -> dict:
         "max_chunks": settings.max_document_chunks,
     }
     index = {"embedding": fingerprint, "parser": PARSER_VERSION, "chunking": chunking}
+    return apply_lexical(
+        {
+            "snapshot": str(snapshot),
+            "embedding_fingerprint": fingerprint,
+            "embedding_hash": content_hash(fingerprint),
+            "parser_version": PARSER_VERSION,
+            "chunking_config": chunking,
+            "index_version": content_hash(index),
+            "collection_name": settings.qdrant_collection,
+        },
+        settings,
+    )
+
+
+def apply_lexical(profile: dict, settings) -> dict:
+    """Disabled: the profile (and index_version) is returned unchanged. Enabled: the keyword
+    config joins the index identity, so dense-only and hybrid indexes never mix."""
+    from app.services.lexical import lexical_config
+
+    config = lexical_config(settings)
+    if config is None:
+        return profile
     return {
-        "snapshot": str(snapshot),
-        "embedding_fingerprint": fingerprint,
-        "embedding_hash": content_hash(fingerprint),
-        "parser_version": PARSER_VERSION,
-        "chunking_config": chunking,
-        "index_version": content_hash(index),
-        "collection_name": settings.qdrant_collection,
+        **profile,
+        "lexical": config,
+        "index_version": content_hash(
+            {"dense_index_version": profile["index_version"], "lexical": config}
+        ),
     }
 
 

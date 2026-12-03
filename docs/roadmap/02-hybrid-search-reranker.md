@@ -64,7 +64,7 @@ Kết hợp tìm kiếm từ khóa với dense retrieval, sau đó thử thêm r
 - **Kết quả 03/12/2026** ([report](../hybrid-spike-20261203.md), K-127). Đo trên dev2 với 22 câu có đáp án:
   - R@5: dense 0,841; A 0,735; **B 0,932**; dense+A 0,773; dense+B 0,909.
   - Câu không dấu: B tìm được 6/6, dense 4/6.
-  - Khuyến nghị **B**. Chờ người dùng chọn.
+  - Khuyến nghị **B**. Người dùng chọn **B** ngày 03/12/2026.
 
 ### T2 — Lớp lexical (theo phương án đã chọn)
 
@@ -76,6 +76,13 @@ Kết hợp tìm kiếm từ khóa với dense retrieval, sau đó thử thêm r
   - Generation cũ không xuất hiện.
   - Câu không dấu tìm được chunk có dấu.
   - Mã `BM-09` tìm đúng.
+
+**Kết quả 03/12/2026** ([report](../hybrid-lexical-20261203.md), K-128, ADR RAG-09):
+- Đã thêm `app/services/lexical.py` và lưu sparse trên cùng point với dense.
+- Cờ `LEXICAL_INDEX_ENABLED`, mặc định tắt.
+- Verify kiểm tra term indices của từng point.
+- `revalidate_candidates` dùng chung với dense.
+- 17 test mới đạt. Vì chọn B nên không có migration hay backfill SQL; bật tính năng cần collection mới và ingest lại.
 
 ### T3 — Fusion và mode `hybrid`
 

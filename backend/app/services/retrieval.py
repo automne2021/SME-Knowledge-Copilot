@@ -24,7 +24,9 @@ class RetrievalRuntime:
             settings.qdrant_url, settings.qdrant_collection, settings.vector_timeout_seconds
         )
         try:
-            self.vector.check_collection(self.profile["embedding_hash"])
+            self.vector.check_collection(
+                self.profile["embedding_hash"], lexical=self.profile.get("lexical")
+            )
             self.counter = E5TokenCounter(settings.hf_home / "hub")
             self.embedder = LocalEmbedder(self.profile, settings)
         except Exception:
@@ -86,98 +88,36 @@ def _snapshots(db, workspace_id, ids, folder_ids=()):
     return [dict(row) for row in db.execute(statement).mappings()]
 
 
-def search(db, user, payload, settings, runtime_factory, deadline=None):
-    started = time.perf_counter()
-    workspace_id = user.workspace_id
-    if payload.mode != "dense":
-        raise AppError(422, "unsupported_retrieval_mode", "P0 chỉ hỗ trợ dense retrieval.")
-    snapshots = _snapshots(
-        db, workspace_id, payload.filters.document_ids, payload.filters.folder_ids
-    )
-    # End the read/auth transaction before model/native/network work. The service owns
-    # this boundary; callers must commit their own run setup before invoking retrieval.
-    db.commit()
-    top_k = payload.top_k or settings.retrieval_top_k
-    trace = {
-        "mode": "dense",
-        "candidate_k": settings.retrieval_candidate_k,
-        "requested_top_k": top_k,
-        "candidate_count": 0,
-        "sql_rejected_count": 0,
-        "duplicate_count": 0,
-        "below_threshold_count": 0,
-        "eligible_document_count": 0,
-        "score_threshold": settings.retrieval_score_threshold,
-        "resolved_document_ids": sorted(str(row["id"]) for row in snapshots),
+def _compatible(snapshots, profile, explicit_documents):
+    """Only documents indexed with exactly this runtime's index identity may be searched."""
+    allowed = {
+        row["id"]: row
+        for row in snapshots
+        if (
+            row["index_version"] == profile["index_version"]
+            and row["collection_name"] == profile["collection_name"]
+            and content_hash(row["embedding_fingerprint"]) == profile["embedding_hash"]
+        )
     }
+    if not allowed or (explicit_documents and len(allowed) != len(snapshots)):
+        raise AppError(503, "retrieval_unavailable", "Index chưa tương thích cấu hình truy xuất.")
+    return allowed
 
-    def response(hits, reason, embedding=0.0, retrieval=0.0, sql=0.0):
-        return {
-            "hits": hits,
-            "reason_code": reason,
-            "trace": trace,
-            "timings_ms": {
-                "embedding": round(embedding, 3),
-                "retrieval": round(retrieval, 3),
-                "sql_validation": round(sql, 3),
-                "total": round((time.perf_counter() - started) * 1000, 3),
-            },
-        }
 
+def compatible_snapshots(db, workspace_id, document_ids, folder_ids, profile):
+    """Scoped SQL snapshot plus index compatibility; ({}, []) when nothing is ready."""
+    snapshots = _snapshots(db, workspace_id, document_ids, folder_ids)
     if not snapshots:
-        return response([], "no_ready_documents")
-    try:
-        runtime = runtime_factory()
-        profile = runtime.profile
-        allowed = {
-            row["id"]: row
-            for row in snapshots
-            if (
-                row["index_version"] == profile["index_version"]
-                and row["collection_name"] == profile["collection_name"]
-                and content_hash(row["embedding_fingerprint"]) == profile["embedding_hash"]
-            )
-        }
-        if not allowed or (payload.filters.document_ids and len(allowed) != len(snapshots)):
-            raise AppError(
-                503, "retrieval_unavailable", "Index chưa tương thích cấu hình truy xuất."
-            )
-        trace.update(index_version=profile["index_version"], eligible_document_count=len(allowed))
-        if runtime.counter.count_query(payload.query) > 512:
-            raise AppError(422, "question_too_long", "Câu truy vấn vượt token budget E5.")
-        if not runtime.lock.acquire(blocking=False):
-            raise AppError(429, "retrieval_busy", "Bộ truy xuất đang bận; vui lòng thử lại.")
-        try:
-            runtime.vector.check_collection(
-                profile["embedding_hash"],
-                **({"deadline": deadline} if deadline is not None else {}),
-            )
-            before = time.perf_counter()
-            vector = runtime.embedder.encode_query(
-                payload.query, **({"deadline": deadline} if deadline is not None else {})
-            )
-            validate_vectors([vector], 1)
-            embedding_ms = (time.perf_counter() - before) * 1000
-            before = time.perf_counter()
-            candidates = runtime.vector.query(
-                vector,
-                workspace_id,
-                [row["active_generation_id"] for row in allowed.values()],
-                profile["index_version"],
-                settings.retrieval_candidate_k,
-                **({"deadline": deadline} if deadline is not None else {}),
-            )
-            retrieval_ms = (time.perf_counter() - before) * 1000
-        finally:
-            runtime.lock.release()
-    except WorkerError as exc:
-        if deadline is not None and time.monotonic() >= deadline:
-            raise AppError(504, "model_timeout", "Truy vấn vượt thời gian cho phép.") from None
-        raise AppError(
-            503, "retrieval_unavailable", "Bộ truy xuất tạm thời chưa sẵn sàng."
-        ) from exc
-    trace["candidate_count"] = len(candidates)
-    before = time.perf_counter()
+        return {}, []
+    return _compatible(snapshots, profile, bool(document_ids)), snapshots
+
+
+def revalidate_candidates(
+    db, workspace_id, allowed, profile, candidates, trace, score_type, threshold=None
+):
+    """Fresh SQL check of vector candidates; Qdrant payloads alone are never trusted."""
+    for key in ("sql_rejected_count", "duplicate_count", "below_threshold_count"):
+        trace.setdefault(key, 0)
     point_scores, payloads = {}, {}
     for candidate in candidates:
         try:
@@ -237,10 +177,7 @@ def search(db, user, payload, settings, runtime_factory, deadline=None):
             continue
         valid_points.add(chunk.vector_point_id)
         score = point_scores[chunk.vector_point_id]
-        if (
-            settings.retrieval_score_threshold is not None
-            and score < settings.retrieval_score_threshold
-        ):
+        if threshold is not None and score < threshold:
             trace["below_threshold_count"] += 1
             continue
         hits.append(
@@ -250,7 +187,7 @@ def search(db, user, payload, settings, runtime_factory, deadline=None):
                 "revision_id": str(revision.id),
                 "generation_id": str(chunk.generation_id),
                 "score": score,
-                "score_type": "cosine_similarity",
+                "score_type": score_type,
                 "excerpt": chunk.text,
                 "source": {
                     "file_name": document.filename,
@@ -262,6 +199,100 @@ def search(db, user, payload, settings, runtime_factory, deadline=None):
         )
     trace["sql_rejected_count"] = len(point_scores) - len(valid_points)
     hits.sort(key=lambda hit: (-hit["score"], hit["chunk_id"]))
+    return hits
+
+
+def search(db, user, payload, settings, runtime_factory, deadline=None):
+    started = time.perf_counter()
+    workspace_id = user.workspace_id
+    if payload.mode != "dense":
+        raise AppError(422, "unsupported_retrieval_mode", "P0 chỉ hỗ trợ dense retrieval.")
+    snapshots = _snapshots(
+        db, workspace_id, payload.filters.document_ids, payload.filters.folder_ids
+    )
+    # End the read/auth transaction before model/native/network work. The service owns
+    # this boundary; callers must commit their own run setup before invoking retrieval.
+    db.commit()
+    top_k = payload.top_k or settings.retrieval_top_k
+    trace = {
+        "mode": "dense",
+        "candidate_k": settings.retrieval_candidate_k,
+        "requested_top_k": top_k,
+        "candidate_count": 0,
+        "sql_rejected_count": 0,
+        "duplicate_count": 0,
+        "below_threshold_count": 0,
+        "eligible_document_count": 0,
+        "score_threshold": settings.retrieval_score_threshold,
+        "resolved_document_ids": sorted(str(row["id"]) for row in snapshots),
+    }
+
+    def response(hits, reason, embedding=0.0, retrieval=0.0, sql=0.0):
+        return {
+            "hits": hits,
+            "reason_code": reason,
+            "trace": trace,
+            "timings_ms": {
+                "embedding": round(embedding, 3),
+                "retrieval": round(retrieval, 3),
+                "sql_validation": round(sql, 3),
+                "total": round((time.perf_counter() - started) * 1000, 3),
+            },
+        }
+
+    if not snapshots:
+        return response([], "no_ready_documents")
+    try:
+        runtime = runtime_factory()
+        profile = runtime.profile
+        allowed = _compatible(snapshots, profile, bool(payload.filters.document_ids))
+        trace.update(index_version=profile["index_version"], eligible_document_count=len(allowed))
+        if runtime.counter.count_query(payload.query) > 512:
+            raise AppError(422, "question_too_long", "Câu truy vấn vượt token budget E5.")
+        if not runtime.lock.acquire(blocking=False):
+            raise AppError(429, "retrieval_busy", "Bộ truy xuất đang bận; vui lòng thử lại.")
+        try:
+            runtime.vector.check_collection(
+                profile["embedding_hash"],
+                **({"deadline": deadline} if deadline is not None else {}),
+                **({"lexical": profile["lexical"]} if profile.get("lexical") else {}),
+            )
+            before = time.perf_counter()
+            vector = runtime.embedder.encode_query(
+                payload.query, **({"deadline": deadline} if deadline is not None else {})
+            )
+            validate_vectors([vector], 1)
+            embedding_ms = (time.perf_counter() - before) * 1000
+            before = time.perf_counter()
+            candidates = runtime.vector.query(
+                vector,
+                workspace_id,
+                [row["active_generation_id"] for row in allowed.values()],
+                profile["index_version"],
+                settings.retrieval_candidate_k,
+                **({"deadline": deadline} if deadline is not None else {}),
+            )
+            retrieval_ms = (time.perf_counter() - before) * 1000
+        finally:
+            runtime.lock.release()
+    except WorkerError as exc:
+        if deadline is not None and time.monotonic() >= deadline:
+            raise AppError(504, "model_timeout", "Truy vấn vượt thời gian cho phép.") from None
+        raise AppError(
+            503, "retrieval_unavailable", "Bộ truy xuất tạm thời chưa sẵn sàng."
+        ) from exc
+    trace["candidate_count"] = len(candidates)
+    before = time.perf_counter()
+    hits = revalidate_candidates(
+        db,
+        workspace_id,
+        allowed,
+        profile,
+        candidates,
+        trace,
+        score_type="cosine_similarity",
+        threshold=settings.retrieval_score_threshold,
+    )
     reason = (
         None
         if hits
