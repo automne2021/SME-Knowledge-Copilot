@@ -49,3 +49,16 @@ Mỗi người làm độc lập, khoảng 30–45 phút:
 4. **Thống nhất kết luận** vào `human_review.csv`, chỉ cho các câu hai người thực sự xem. Các câu còn lại ghi rõ là "theo AI duyệt trước".
 
 **Lưu ý tooling:** validator hiện yêu cầu hai mã người duyệt cho mọi câu. Cách làm này cần 01-T4 nhận thêm nguồn duyệt "AI duyệt trước" (contract sửa có xác nhận). Không sửa trong đợt này.
+
+## Kết quả duyệt (03/12/2026)
+
+- **Phiếu:** `reviewer-a.csv` (`nhan`), `reviewer-b.csv` (`vy`), `human_review.csv` (annotator `vy`, reviewer `nhan`). Cả 72 câu `approved`. Hai phiếu cá nhân có nội dung giống nhau, nên **không** coi là duyệt độc lập.
+- **6 câu `needs_human`:** người duyệt quyết **giữ** cả 6.
+- **Câu viết lại:** chấp nhận cả **24** gợi ý của AI. Đã chép vào `rewritten_question` của hai phiếu, ghi chú "chấp nhận gợi ý viết lại của AI (ai-prereview)".
+- **D1:** loại 8 câu scan (v2q057–v2q064) khỏi điểm hồi quy chính cho tới khi có OCR (roadmap 08). Báo riêng số câu được từ chối đúng cách.
+- **D2:** cách ghi trong báo cáo, README và CV: *"AI-drafted, source-verified questions with human review of flagged items and a random audit sample."* Không ghi là hai người duyệt độc lập; con số duyệt độc lập chỉ thuộc held-out v1.
+
+**Ghi chú cho 01-T4:**
+- `python -m eval.build_questions_v2 --verify` sẽ báo `Artifact differs: human_review.csv` sau khi phiếu đã điền. Đây là điều dự kiến: verify chỉ kiểm gói draft gốc. T4 cần đọc phiếu, áp dụng `rewritten_question` và publish thành snapshot mới.
+- **v2q020:** bản viết lại ("Kiểm kê lệch 3% thì phải lập biểu mẫu nào?") đổi trọng tâm câu hỏi, nên `expected_answer` phải đổi thành "BM-KHO-07"; gold evidence giữ nguyên. 23 câu viết lại còn lại giữ nguyên đáp án.
+- Validator cần chấp nhận nguồn duyệt này (AI duyệt trước + người ký duyệt) thay vì yêu cầu hai phiếu độc lập. Sửa contract trong T4 sau khi người dùng xác nhận.

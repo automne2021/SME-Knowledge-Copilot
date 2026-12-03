@@ -560,3 +560,9 @@ Mỗi mục: **K-số — tiêu đề** · ngày · loại · 2–5 dòng (quy�
   - 8 câu "không trả lời được" được xác minh trên toàn bộ text parse của 12 tài liệu.
 - **Đánh đổi:** câu AI cho là ổn chỉ được người kiểm qua mẫu, nên lỗi hiếm có thể lọt. Mẫu 10 câu chỉ phát hiện được lỗi xuất hiện thường xuyên.
 - **Xem lại khi:** người tìm thấy lỗi trong mẫu (khi đó mở rộng mẫu hoặc duyệt toàn bộ); hoặc 01-T4 cần sửa validator để nhận nguồn "AI duyệt trước".
+- **Cập nhật 03/12/2026, kết quả người duyệt:**
+  - Cả 72 câu `approved`, 6 câu bị đánh dấu được giữ, chấp nhận cả 24 câu viết lại.
+  - Hai phiếu cá nhân giống nhau, nên v2 **không** được mô tả là duyệt độc lập.
+  - D1: loại 8 câu scan khỏi điểm chính tới khi có OCR.
+  - D2: mô tả "AI-drafted, source-verified questions with human review of flagged items and a random audit sample".
+  - Việc còn lại thuộc 01-T4: sửa đáp án v2q020 theo câu viết lại; validator nhận nguồn duyệt này.
