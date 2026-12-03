@@ -203,10 +203,11 @@ $env:PYTHONPATH='backend;.'
 .\backend\.venv\Scripts\python.exe -B -m eval.compare eval/reports/<baseline> eval/reports/<candidate>
 ```
 
-- Cần `TEST_DATABASE_URL` hợp lệ cùng PostgreSQL và Qdrant đang chạy. Runner ingest vào workspace và collection tạm rồi dọn sạch. **Không gọi LLM.** Chỉ cho chạy `dev2`.
+- Cần `TEST_DATABASE_URL` hợp lệ cùng PostgreSQL và Qdrant đang chạy. Runner ingest vào workspace và collection tạm rồi dọn sạch. **Không gọi LLM.** Mặc định chỉ cho chạy `dev2`; `--split test2 --confirm-test2` chỉ dùng trong đợt đã được duyệt, và runner từ chối nếu config đó đã có report test2.
 - Output `eval/reports/regression_<config>_<timestamp>/`: `manifest.json`, `metrics.json` (tổng và theo slice), `per_question.jsonl`, `summary.md`, `ingestion.json`, `config.json`.
 - Các câu trong `excluded_from_primary_score` (scan) được liệt kê trong manifest, không tính điểm. Câu nối tiếp chỉ gửi câu hỏi cuối.
 - Baseline dense E5 dev2: [report](../docs/eval-v2-regression-20261203.md).
+- Config có `"mode": "hybrid"` (ví dụ `eval/configs/hybrid-e5-bm25-rrf60-c10-v2.json`) bật index BM25 cho collection tạm và đọc `rrf_k`, `candidate_k` từ config. Kết quả dev2 và test2 của 02-T4: [report](../docs/hybrid-eval-20261203.md).
 
 ## Chỉ số bắt buộc M1
 

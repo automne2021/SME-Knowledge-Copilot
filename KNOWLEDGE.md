@@ -387,12 +387,12 @@ Mức học: **in đậm** = nên đọc chi tiết trong archive; thường = �
 |---|---|
 | Tổng quan, kiến trúc | **K-001**, **K-004**, K-009 |
 | Ingestion | **K-003**, **K-043**, **K-044**, **K-045**, **K-046**, **K-051**, **K-116** |
-| Embedding, retrieval, mở nguồn | **K-002**, **K-029**, **K-030**, **K-050**, **K-055**, **K-056**, **K-057**, **K-059**, **K-117**, **K-127**, **K-128**, **K-129** |
+| Embedding, retrieval, mở nguồn | **K-002**, **K-029**, **K-030**, **K-050**, **K-055**, **K-056**, **K-057**, **K-059**, **K-117**, **K-127**, **K-128**, **K-129**, **K-130** |
 | Context, sinh câu trả lời, trích dẫn | **K-006**, K-031, **K-035**, **K-062**, **K-063**, **K-065**, **K-099**, **K-117** |
 | Worker, đồng thời | **K-005**, **K-038**, **K-049**, **K-052**, **K-064**, **K-070**, **K-071**, **K-116** |
 | Xóa, quyền riêng tư | **K-008**, **K-068**, **K-069** |
 | Auth, phân quyền | **K-015**, **K-039**, **K-040**, K-041, **K-078**, **K-115**, **K-116** |
-| Đánh giá | **K-007**, **K-022**, **K-023**, K-024, **K-025**, **K-027**, **K-047**, **K-058**, **K-066**, **K-067**, **K-086**, **K-087**, **K-088**, K-089, **K-090**, K-091, **K-092**, **K-093**, K-094, **K-095**, **K-096**, **K-097**, K-098, K-100 |
+| Đánh giá | **K-007**, **K-022**, **K-023**, K-024, **K-025**, **K-027**, **K-047**, **K-058**, **K-066**, **K-067**, **K-086**, **K-087**, **K-088**, K-089, **K-090**, K-091, **K-092**, **K-093**, K-094, **K-095**, **K-096**, **K-097**, K-098, K-100, **K-130** |
 | Frontend, UX | K-076, K-077, **K-079**, **K-080**, **K-081**, K-082, **K-083**, **K-105** |
 | Vận hành, môi trường | K-013, K-014, K-016, K-017 *(lịch sử)*, K-018, **K-019**, K-020, K-021, K-028, **K-037**, **K-061**, **K-074**, K-075, K-084, K-085, **K-101**, **K-102**, K-104, **K-117** |
 | Model và chi phí | K-031, K-033, K-034, **K-095** |
@@ -677,3 +677,27 @@ Mỗi mục: **K-số — tiêu đề** · ngày · loại · 2–5 dòng (quy�
     - Lỗi vector ở nhánh từ khóa trả 503.
     - Response dense không có trường mới.
   - Test API search và chat có sẵn thêm mode lạ.
+
+### K-130 — Hybrid qua production: test2 tăng R@5 nhưng giảm R@1; chưa đổi mặc định
+
+03/12/2026 · evaluation, retrieval · đã đo (02-T4); đổi mặc định chờ answering eval.
+- **Quy trình chống overfit:**
+  - Tinh chỉnh chỉ trên dev2 (3 cấu hình hybrid), chốt một cấu hình, rồi chạy test2 đúng một lần cho cấu hình đó và cho dense.
+  - Runner chặn test2 nếu thiếu `--confirm-test2` hoặc config đã có report test2.
+- **dev2 (22 câu có đáp án):**
+  - Hybrid c20 qua API cho R@5 0,909, khớp spike.
+  - `rrf_k=10` không giúp gì.
+  - `candidate_k=10` cho R@5 0,955 và Hit@5 1,0, lấy lại v2q054. Ít ứng viên hơn thì ít chunk "có mặt ở cả hai danh sách nhưng hạng thấp" vượt lên chunk chỉ đứng đầu một nguồn.
+- **test2 (34 câu có đáp án), dense → hybrid c10:**
+  - R@5 0,897 → **0,975**; Hit@5 0,941 → **1,0**; câu không dấu 0/2 → 2/2.
+  - Nhưng R@1 0,583 → **0,510** và MRR@5 0,843 → 0,810.
+  - Tốt lên 6 câu, kém đi 6 câu. Câu kém đi phần lớn chỉ tụt từ hạng 1 xuống hạng 2; riêng v2q027 mất một evidence.
+- **Bài học:**
+  - Hybrid đổi độ chính xác ở hạng 1 lấy độ phủ ở top-5. RRF với hai nguồn trọng số bằng nhau có thể đẩy một chunk khớp nhiều từ khóa lên trên chunk dense đúng.
+  - Với RAG, top-5 mới là context, nên độ phủ thường quan trọng hơn. Nhưng điều này phải chứng minh bằng answering eval, không suy ra từ số retrieval.
+- **Chưa đổi mặc định.** Bước tiếp theo là answering eval có ngân sách cho dense và hybrid c10. Nếu không kém dense thì mới thêm `RETRIEVAL_MODE_DEFAULT`, bật index và ingest lại.
+- **Giới hạn:**
+  - Slice không dấu của test2 chỉ có 2 câu.
+  - Latency đo trên laptop dao động (biến thể c10 chậm hơn c20 trên dev2 dù ít ứng viên hơn), nên chênh lệch dưới 100 ms không có ý nghĩa.
+  - test2 giờ đã "dùng": mọi tinh chỉnh tiếp theo phải dùng dev2, và cần bộ held-out mới nếu muốn có số độc lập.
+- **Xem lại khi:** có answering eval; có reranker (T5) để sửa hạng 1; có câu hỏi thật của người dùng.

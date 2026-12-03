@@ -1,0 +1,50 @@
+{
+  "run_id": "regression_dense-e5-small-source-v1-350-o50-v2_20261203T102623Z_b04d0c26",
+  "dataset": "eval\\snapshots\\reviewed-v2",
+  "dataset_manifest_sha256": "6d2c136c7606d15782327784a8df2818ffab648d8494fc2079f65933fb0b2c75",
+  "split": "test2",
+  "config_id": "dense-e5-small-source-v1-350-o50-v2",
+  "config_sha256": "3b317cfd8d91ab302d5981feca937b719d46b14ffef774624a12bf5998758d87",
+  "embedder": "real-e5",
+  "retrieval_mode": "dense",
+  "rrf_k": null,
+  "candidate_k": 20,
+  "profile_index_version": "9851b494ba14e5a4370604ac33064d65b40690b990118fce057e4fbcb5afc4a4",
+  "llm_calls": 0,
+  "api_model_spend_usd": 0,
+  "follow_up_query": "question_only_no_history",
+  "excluded_questions": [
+    {
+      "id": "v2q057",
+      "reason": "pending_ocr"
+    },
+    {
+      "id": "v2q058",
+      "reason": "pending_ocr"
+    },
+    {
+      "id": "v2q059",
+      "reason": "pending_ocr"
+    },
+    {
+      "id": "v2q060",
+      "reason": "pending_ocr"
+    }
+  ],
+  "skipped_documents": [
+    {
+      "document_id": "D13",
+      "reason": "needs_ocr"
+    },
+    {
+      "document_id": "D14",
+      "reason": "needs_ocr"
+    }
+  ],
+  "git_commit": "fbdba01fd9c167d68e80a579dfa66273a49e8083",
+  "working_tree_dirty": true,
+  "cleanup_completed": true,
+  "status": "completed",
+  "ingest_seconds": 46.542,
+  "run_seconds": 55.955
+}

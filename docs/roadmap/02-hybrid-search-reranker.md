@@ -104,6 +104,11 @@ Kết hợp tìm kiếm từ khóa với dense retrieval, sau đó thử thêm r
   - Quyết định có đổi mặc định hay không.
 - Nếu đổi mặc định, cần chạy answering eval có ngân sách riêng (đợt xác nhận riêng).
 
+**Kết quả 03/12/2026** ([report](../hybrid-eval-20261203.md), K-130):
+- dev2: chốt `rrf_k=60`, `candidate_k=10` (R@5 0,955, Hit@5 1,0).
+- test2 chạy một lần, dense → hybrid: R@5 0,897 → 0,975, Hit@5 0,941 → 1,0, câu không dấu 0/2 → 2/2; R@1 0,583 → 0,510, MRR@5 0,843 → 0,810.
+- **Chưa đổi mặc định**, chờ answering eval có ngân sách.
+
 ### T5 — Reranker (tùy chọn, đợt xác nhận riêng vì tải model)
 
 - Tích hợp, đo latency và chất lượng như T4.

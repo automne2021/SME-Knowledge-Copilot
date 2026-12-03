@@ -1,0 +1,62 @@
+[
+  {
+    "reference": "D03",
+    "document_id": "ba183e70-2944-4cf9-9c2a-0f3734e8fe44",
+    "seconds": 12.535
+  },
+  {
+    "reference": "D02",
+    "document_id": "46fd46fb-5e5b-4a49-9b66-998016150dee",
+    "seconds": 1.426
+  },
+  {
+    "reference": "D04",
+    "document_id": "29e37780-33a4-4e32-b0b1-92672a4e36b8",
+    "seconds": 2.086
+  },
+  {
+    "reference": "D05",
+    "document_id": "9fb74f0d-7fc6-4a6f-98c4-c09b00da3b03",
+    "seconds": 2.784
+  },
+  {
+    "reference": "D01",
+    "document_id": "a3d36f4d-8d82-46dc-8e0b-2a497c9ee962",
+    "seconds": 8.079
+  },
+  {
+    "reference": "D06",
+    "document_id": "765cdcad-dc6b-447a-9913-a4d2237e6084",
+    "seconds": 6.588
+  },
+  {
+    "reference": "D07",
+    "document_id": "833f347e-696c-473f-8356-2a7ae662f6e3",
+    "seconds": 7.603
+  },
+  {
+    "reference": "D08",
+    "document_id": "a8d72bfa-2ff8-40fc-b1bb-ef60b2db9383",
+    "seconds": 2.911
+  },
+  {
+    "reference": "D09",
+    "document_id": "ffb7423a-1c29-43b0-a2cf-9540d6f90504",
+    "seconds": 2.352
+  },
+  {
+    "reference": "D10",
+    "document_id": "443a699e-639a-45c8-bd1c-e44d6b5ac9b2",
+    "seconds": 2.176
+  },
+  {
+    "reference": "D11",
+    "document_id": "02ab6a96-9986-43b1-b903-f359fe90095b",
+    "seconds": 1.029
+  },
+  {
+    "reference": "D12",
+    "document_id": "d4460c8b-74fa-4d12-a7f0-3db75136b87b",
+    "seconds": 2.26
+  }
+]
