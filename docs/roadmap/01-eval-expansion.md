@@ -135,6 +135,11 @@ Xem [report và giới hạn](../eval-v2-draft-20261118.md); không tự tính t
 ### T4 — Publish snapshot v2 sau khi người duyệt xong
 
 - Publish bằng `eval/publish_reviewed.py` (mở rộng nếu cần) ra `eval/snapshots/reviewed-v2`. Lưu hash; snapshot là bất biến.
+- **Xong 03/12/2026** ([report](../eval-v2-publish-20261203.md)):
+  - Publisher riêng `eval/publish_questions_v2.py`, vì nguồn duyệt v2 là AI duyệt trước + người ký duyệt, không phải hai người duyệt độc lập như v1.
+  - Snapshot `reviewed-v2`: 72 câu, 24 câu viết lại, 1 câu sửa đáp án (v2q020).
+  - 8 câu scan loại khỏi điểm chính, lý do `pending_ocr`.
+  - Kiểm chứng: eval 478/478.
 
 ### T5 — Runner hồi quy và so sánh
 

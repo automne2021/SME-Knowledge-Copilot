@@ -72,8 +72,28 @@ def test_complete_draft_preserves_pending_review_and_counts(packet):
 
 
 def test_checked_in_packet_reproduces_from_seed(packet):
+    # Review sheets were exported pending and then filled by people (01-T4); they must exist,
+    # while every generated artifact must still match the seed byte for byte.
     for name, data in packet.items():
-        assert (builder.OUTPUT / name).read_bytes() == data
+        path = builder.OUTPUT / name
+        if name in builder.REVIEW_FILES:
+            assert path.is_file()
+        else:
+            assert path.read_bytes() == data
+
+
+def test_verify_ignores_filled_review_sheets_but_not_generated_artifacts(
+    tmp_path, packet, monkeypatch
+):
+    monkeypatch.setattr(builder, "compile_packet", lambda *args: packet)
+    builder.build(tmp_path, None)
+    (tmp_path / "human_review.csv").write_bytes(b"filled by people\n")
+    builder.build(tmp_path, None, verify=True)
+    with pytest.raises(ValueError, match="Artifact differs"):
+        builder.build(tmp_path, None)
+    (tmp_path / "mapping.json").write_bytes(b"{}\n")
+    with pytest.raises(ValueError, match="Artifact differs"):
+        builder.build(tmp_path, None, verify=True)
 
 
 def test_no_fact_family_physical_block_or_scan_page_leaks(packet):

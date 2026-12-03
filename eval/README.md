@@ -176,7 +176,24 @@ Preflight toàn bộ artifacts trước khi ghi; nếu bất kỳ file nào khá
 giữ mọi chỉnh sửa review. Sau khi người duyệt sửa CSV, `--verify` so với draft gốc sẽ báo khác;
 đó không phải validator kết luận review sai. Giữ gói/phiếu để áp dụng thay đổi có kiểm soát ở T4.
 Gói có manifest/hash riêng và bản sao corpus; không dùng `validate_dataset`/publisher v1
-để công bố gói này là snapshot reviewed. **T3 dừng ở review; T4/T5 chưa triển khai.**
+để công bố gói này là snapshot reviewed. **T3 dừng ở review.**
+
+### Snapshot reviewed-v2 — 01-T4
+
+```powershell
+$env:PYTHONPATH='backend;.'
+.\backend\.venv\Scripts\python.exe -B -m eval.publish_questions_v2
+```
+
+- **Nguồn duyệt khác v1.** AI duyệt trước ([ai-prereview.md](datasets/draft-v2/ai-prereview.md)), rồi người ký duyệt trong `human_review.csv`. Manifest ghi `label_status: human_signoff_ai_prereviewed` và `review_basis`; không dùng `publish_reviewed.py` hay `validate_dataset --require-reviewed` của v1.
+- **Publisher:**
+  - Kiểm hash mọi artifact draft (trừ ba phiếu duyệt).
+  - Kiểm phiếu: tất cả `approved`, hai mã người khác nhau, ≥22 câu viết lại, hai phiếu không mâu thuẫn.
+  - Áp dụng câu viết lại (`draft_question` giữ bản cũ) và `answer_overrides.json` (`draft_expected_answer` giữ bản cũ).
+  - Ghi snapshot bất biến qua staging; chạy lại chỉ xác nhận.
+- **Điểm chính loại slice scan** (`excluded_from_primary_score`, lý do `pending_ocr`) cho tới khi có OCR (roadmap 08).
+- **`--verify` của builder** không so nội dung ba phiếu duyệt, vì người đã điền.
+- Chi tiết: [report 01-T4](../docs/eval-v2-publish-20261203.md). Runner hồi quy trên v2 là 01-T5.
 
 ## Chỉ số bắt buộc M1
 

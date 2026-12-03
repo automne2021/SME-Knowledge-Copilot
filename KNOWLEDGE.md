@@ -566,3 +566,18 @@ Mỗi mục: **K-số — tiêu đề** · ngày · loại · 2–5 dòng (quy�
   - D1: loại 8 câu scan khỏi điểm chính tới khi có OCR.
   - D2: mô tả "AI-drafted, source-verified questions with human review of flagged items and a random audit sample".
   - Việc còn lại thuộc 01-T4: sửa đáp án v2q020 theo câu viết lại; validator nhận nguồn duyệt này.
+
+### K-125 — Publisher riêng cho reviewed-v2, ghi đúng nguồn gốc nhãn
+
+03/12/2026 · evaluation · đã triển khai (01-T4).
+- **Vấn đề:** publisher v1 coi "approved" là hai người duyệt độc lập. Bộ v2 được AI soạn, AI duyệt trước, rồi người ký duyệt. Dùng lại publisher v1 sẽ gắn nhãn `human_reviewed` sai nguồn gốc.
+- **Chọn:** script riêng `eval/publish_questions_v2.py`.
+  - Manifest `label_status: human_signoff_ai_prereviewed` và `review_basis` ghi đúng cách duyệt.
+  - Câu viết lại và đáp án sửa đều giữ bản draft (`draft_question`, `draft_expected_answer`), để truy được thay đổi.
+  - Đáp án chỉ được sửa qua `answer_overrides.json`, cho câu đã có bản viết lại, kèm lý do.
+  - 8 câu scan nằm trong `excluded_from_primary_score` (D1), không xóa khỏi bộ, vì nhãn vẫn đúng cho khi có OCR.
+  - **Phương án khác chưa chọn:** mở rộng publisher v1 bằng cờ (trộn hai chính sách duyệt trong một hàm, dễ nhầm); sửa thẳng `questions.jsonl` của draft (mất dấu draft, phá kiểm tra hash).
+- **Builder `--verify`** bỏ qua nội dung ba phiếu duyệt, vì phiếu là input của người, không phải output sinh tự động. Build lại vẫn từ chối ghi đè phiếu.
+- **Kiểm chứng:** 13 test publisher (thành công, chạy lại idempotent, 9 trường hợp từ chối); eval 478/478.
+- **Giới hạn:** `mapping.json` vẫn mang hash câu draft (gold không đổi). Hai phiếu cá nhân giống nhau, nên v2 không được mô tả là duyệt độc lập.
+- **Xem lại khi:** OCR (roadmap 08) cần remap scan → publish `reviewed-v3`; hoặc cần duyệt lại câu hỏi → version mới, không sửa snapshot.

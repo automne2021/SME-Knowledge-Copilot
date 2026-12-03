@@ -28,6 +28,8 @@ SEED = ROOT / "eval/seeds/questions_v2.json"
 CORPUS_SEED = ROOT / "eval/seeds/corpus_v2.json"
 CORPUS_MANIFEST = ROOT / "eval/datasets/corpus_v2_manifest.json"
 OUTPUT = ROOT / "eval/datasets/draft-v2"
+# Exported as pending, then edited by people: --verify only requires them to exist.
+REVIEW_FILES = frozenset({"human_review.csv", "reviewer-a.csv", "reviewer-b.csv"})
 
 
 def json_bytes(value):
@@ -432,7 +434,7 @@ def build(output, counter, seed_path=SEED, verify=False):
     for name, data in files.items():
         path = safe_path(output, name)
         require(not verify or path.is_file(), f"Missing artifact: {name}")
-        if path.exists():
+        if path.exists() and not (verify and name in REVIEW_FILES):
             require(path.read_bytes() == data, f"Artifact differs; use a new output: {name}")
     if not verify:
         for name, data in files.items():

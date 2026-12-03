@@ -1,0 +1,283 @@
+{
+  "dataset_version": "reviewed-v2",
+  "synthetic": true,
+  "label_status": "human_signoff_ai_prereviewed",
+  "review_basis": "AI-drafted, source-verified questions with human review of flagged items and a random audit sample.",
+  "parent_dataset_version": "draft-v2",
+  "parent_manifest_sha256": "b210e339936d9570cfda7f695ba8cad190718ef7152a48c96308ab78fcf51848",
+  "draft_questions_sha256": "61f4700cc84690c88ca8f6c5bbc5c22eb75ecd3ebafe888743ea1b7ec64976e0",
+  "question_count": 72,
+  "slices": {
+    "conflict": 8,
+    "follow_up": 8,
+    "identifier": 8,
+    "multi_doc": 8,
+    "no_diacritics": 8,
+    "scan": 8,
+    "table": 8,
+    "text": 8,
+    "unanswerable": 8
+  },
+  "splits": {
+    "test2": 43,
+    "dev2": 29
+  },
+  "rewritten_question_ids": [
+    "v2q001",
+    "v2q003",
+    "v2q005",
+    "v2q006",
+    "v2q013",
+    "v2q015",
+    "v2q017",
+    "v2q018",
+    "v2q020",
+    "v2q024",
+    "v2q027",
+    "v2q029",
+    "v2q030",
+    "v2q031",
+    "v2q040",
+    "v2q044",
+    "v2q057",
+    "v2q058",
+    "v2q059",
+    "v2q060",
+    "v2q061",
+    "v2q062",
+    "v2q063",
+    "v2q064"
+  ],
+  "answer_override_ids": [
+    "v2q020"
+  ],
+  "excluded_from_primary_score": {
+    "scan": {
+      "reason": "pending_ocr",
+      "question_ids": [
+        "v2q057",
+        "v2q058",
+        "v2q059",
+        "v2q060",
+        "v2q061",
+        "v2q062",
+        "v2q063",
+        "v2q064"
+      ]
+    }
+  },
+  "documents": [
+    {
+      "document_id": "D03",
+      "path": "corpus/quy_che_cong_tac_phi.docx",
+      "format": "docx",
+      "sha256": "575b0c21c6bc6d164820a8b053a6e9612e4191f97bd9c915b30b182ba5f0a21c",
+      "facts": [
+        "F-CT-01",
+        "F-CT-02",
+        "F-CT-03"
+      ],
+      "version": "575b0c21c6bc6d164820a8b053a6e9612e4191f97bd9c915b30b182ba5f0a21c",
+      "block_count": 8
+    },
+    {
+      "document_id": "D02",
+      "path": "corpus/thong_bao_sua_doi_che_do_phep_2026.docx",
+      "format": "docx",
+      "sha256": "0fbb1bcb47c70c262407860122a0b13dfd606fc3a01ded748cd5a638edafd167",
+      "facts": [
+        "F-HR-01",
+        "F-HR-02",
+        "F-HR-03",
+        "F-HR-04"
+      ],
+      "version": "0fbb1bcb47c70c262407860122a0b13dfd606fc3a01ded748cd5a638edafd167",
+      "block_count": 4
+    },
+    {
+      "document_id": "D04",
+      "path": "corpus/ma_tran_phe_duyet_mua_hang.pdf",
+      "format": "pdf",
+      "sha256": "423b74b0a7f30aa77432c96bb15fcaf642fe4211c220006a345e9bbd8cc6debd",
+      "facts": [
+        "F-MH-01"
+      ],
+      "version": "423b74b0a7f30aa77432c96bb15fcaf642fe4211c220006a345e9bbd8cc6debd",
+      "block_count": 4
+    },
+    {
+      "document_id": "D05",
+      "path": "corpus/quy_trinh_mua_hang.docx",
+      "format": "docx",
+      "sha256": "303d9f1db0bbe5b9e3780285f69c13aedab79ef0b1cdd8a85737a1021fec8b72",
+      "facts": [
+        "F-MH-01",
+        "F-MH-03",
+        "F-MH-04"
+      ],
+      "version": "303d9f1db0bbe5b9e3780285f69c13aedab79ef0b1cdd8a85737a1021fec8b72",
+      "block_count": 2
+    },
+    {
+      "document_id": "D01",
+      "path": "corpus/so_tay_nhan_su_2025.pdf",
+      "format": "pdf",
+      "sha256": "304c53e6e50723aa4fd5b974d69a0093ac4503d534d9d60cfb2071a687dbbf94",
+      "facts": [
+        "F-HR-01",
+        "F-HR-03",
+        "F-HR-04",
+        "F-HR-05",
+        "F-HR-06",
+        "F-HR-07"
+      ],
+      "version": "304c53e6e50723aa4fd5b974d69a0093ac4503d534d9d60cfb2071a687dbbf94",
+      "block_count": 6
+    },
+    {
+      "document_id": "D06",
+      "path": "corpus/sop_nhap_xuat_kho.pdf",
+      "format": "pdf",
+      "sha256": "8a1f461edf43b497e5218d1def7ea2ed92255be7a9159837416e020940335142",
+      "facts": [
+        "F-KHO-01",
+        "F-KHO-02",
+        "F-KHO-03",
+        "F-MH-04"
+      ],
+      "version": "8a1f461edf43b497e5218d1def7ea2ed92255be7a9159837416e020940335142",
+      "block_count": 6
+    },
+    {
+      "document_id": "D07",
+      "path": "corpus/hop_dong_bao_tri_mau.pdf",
+      "format": "pdf",
+      "sha256": "b9ee44e2f073098d2e12b2ff69181d08dc250570866cd263c6263d7d3a53f114",
+      "facts": [
+        "F-DV-01",
+        "F-DV-02",
+        "F-DV-03"
+      ],
+      "version": "b9ee44e2f073098d2e12b2ff69181d08dc250570866cd263c6263d7d3a53f114",
+      "block_count": 4
+    },
+    {
+      "document_id": "D08",
+      "path": "corpus/chinh_sach_bao_hanh_doi_tra.md",
+      "format": "md",
+      "sha256": "0720f8929496b4517a240d0647d15a63c76846e4900ffaa9e1a102a0c633ff68",
+      "facts": [
+        "F-BH-01",
+        "F-BH-02",
+        "F-BH-03"
+      ],
+      "version": "0720f8929496b4517a240d0647d15a63c76846e4900ffaa9e1a102a0c633ff68",
+      "block_count": 3
+    },
+    {
+      "document_id": "D09",
+      "path": "corpus/faq_cham_soc_khach_hang.md",
+      "format": "md",
+      "sha256": "4d81ee5f52667ad0fff4d60b5a7936bdac9f844be6ce4b31df05fce220227c23",
+      "facts": [
+        "F-BH-01",
+        "F-BH-02",
+        "F-BH-03",
+        "F-CSKH-01",
+        "F-KHO-03"
+      ],
+      "version": "4d81ee5f52667ad0fff4d60b5a7936bdac9f844be6ce4b31df05fce220227c23",
+      "block_count": 2
+    },
+    {
+      "document_id": "D10",
+      "path": "corpus/bien_ban_hop_giao_ban_thang_10_2026.docx",
+      "format": "docx",
+      "sha256": "1e2341ed35e8ea051ebbfa1689c2a59778acc6d49cdc9d904a44da0126209cac",
+      "facts": [
+        "F-MH-01",
+        "F-MH-02"
+      ],
+      "version": "1e2341ed35e8ea051ebbfa1689c2a59778acc6d49cdc9d904a44da0126209cac",
+      "block_count": 3
+    },
+    {
+      "document_id": "D11",
+      "path": "corpus/email_it_bao_mat_tai_khoan.txt",
+      "format": "txt",
+      "sha256": "08dc9d5e0f43e3b4f9e8883dc6fdc21f71715df793c492d4cbb3a24d1457fe1a",
+      "facts": [
+        "F-IT-01",
+        "F-IT-02"
+      ],
+      "version": "08dc9d5e0f43e3b4f9e8883dc6fdc21f71715df793c492d4cbb3a24d1457fe1a",
+      "block_count": 4
+    },
+    {
+      "document_id": "D12",
+      "path": "corpus/bang_gia_dich_vu_sua_chua_2026.pdf",
+      "format": "pdf",
+      "sha256": "9dcb6831eb50b21fc3574faa75ac0151ca73d175dbf691413fbc8cd9a39d8e1e",
+      "facts": [
+        "F-BG-01",
+        "F-BG-02",
+        "F-BG-03"
+      ],
+      "version": "9dcb6831eb50b21fc3574faa75ac0151ca73d175dbf691413fbc8cd9a39d8e1e",
+      "block_count": 6
+    },
+    {
+      "document_id": "D13",
+      "path": "corpus/bien_ban_ban_giao_thiet_bi_scan.pdf",
+      "format": "scan",
+      "sha256": "ab5eed9de673f4b00e84cae051f1d142fcf2e7a8bd27fa48119f8b621473adfd",
+      "facts": [
+        "F-SCAN-01",
+        "F-SCAN-02",
+        "F-SCAN-03"
+      ],
+      "version": "ab5eed9de673f4b00e84cae051f1d142fcf2e7a8bd27fa48119f8b621473adfd",
+      "block_count": 5
+    },
+    {
+      "document_id": "D14",
+      "path": "corpus/phieu_de_nghi_thanh_toan_scan.pdf",
+      "format": "scan",
+      "sha256": "8a62eb94c98e46b29d9417490a5c50c386d960eb314f2121afef51c69d7f084e",
+      "facts": [
+        "F-SCAN-04",
+        "F-SCAN-05",
+        "F-SCAN-06"
+      ],
+      "version": "8a62eb94c98e46b29d9417490a5c50c386d960eb314f2121afef51c69d7f084e",
+      "block_count": 8
+    }
+  ],
+  "artifact_sha256": {
+    "ai-prereview.csv": "60065a7590a58a2a36cb89070817f079235f0decd08b75c20dac8d2f9f21790e",
+    "ai-prereview.md": "8acf25b4218a24537dd8594119dba157b2b23fb904b1f824635f0937e9031f18",
+    "answer_overrides.json": "fdbdd75c1d79b602146f73b5e54a82d425623315a5480dea7e05f2a747ed898d",
+    "author_provenance.json": "c06da5c2df744a18a4a1cd1c8c5b382d3196dd610e696abf7f32ecdd227b3408",
+    "corpus/bang_gia_dich_vu_sua_chua_2026.pdf": "9dcb6831eb50b21fc3574faa75ac0151ca73d175dbf691413fbc8cd9a39d8e1e",
+    "corpus/bien_ban_ban_giao_thiet_bi_scan.pdf": "ab5eed9de673f4b00e84cae051f1d142fcf2e7a8bd27fa48119f8b621473adfd",
+    "corpus/bien_ban_hop_giao_ban_thang_10_2026.docx": "1e2341ed35e8ea051ebbfa1689c2a59778acc6d49cdc9d904a44da0126209cac",
+    "corpus/chinh_sach_bao_hanh_doi_tra.md": "0720f8929496b4517a240d0647d15a63c76846e4900ffaa9e1a102a0c633ff68",
+    "corpus/email_it_bao_mat_tai_khoan.txt": "08dc9d5e0f43e3b4f9e8883dc6fdc21f71715df793c492d4cbb3a24d1457fe1a",
+    "corpus/faq_cham_soc_khach_hang.md": "4d81ee5f52667ad0fff4d60b5a7936bdac9f844be6ce4b31df05fce220227c23",
+    "corpus/hop_dong_bao_tri_mau.pdf": "b9ee44e2f073098d2e12b2ff69181d08dc250570866cd263c6263d7d3a53f114",
+    "corpus/ma_tran_phe_duyet_mua_hang.pdf": "423b74b0a7f30aa77432c96bb15fcaf642fe4211c220006a345e9bbd8cc6debd",
+    "corpus/phieu_de_nghi_thanh_toan_scan.pdf": "8a62eb94c98e46b29d9417490a5c50c386d960eb314f2121afef51c69d7f084e",
+    "corpus/quy_che_cong_tac_phi.docx": "575b0c21c6bc6d164820a8b053a6e9612e4191f97bd9c915b30b182ba5f0a21c",
+    "corpus/quy_trinh_mua_hang.docx": "303d9f1db0bbe5b9e3780285f69c13aedab79ef0b1cdd8a85737a1021fec8b72",
+    "corpus/so_tay_nhan_su_2025.pdf": "304c53e6e50723aa4fd5b974d69a0093ac4503d534d9d60cfb2071a687dbbf94",
+    "corpus/sop_nhap_xuat_kho.pdf": "8a1f461edf43b497e5218d1def7ea2ed92255be7a9159837416e020940335142",
+    "corpus/thong_bao_sua_doi_che_do_phep_2026.docx": "0fbb1bcb47c70c262407860122a0b13dfd606fc3a01ded748cd5a638edafd167",
+    "human_review.csv": "e757882c2b578abb3014b62d6daf12c8a8fef49bdd53ad33ba4610037667f2a6",
+    "mapping.json": "11c9c5a62f37170649ba880a12da0d788b7289c6310f87636cdb425ebb189adf",
+    "questions.jsonl": "6857b6ab36716773941ca90ede851554411772f1a1e3f20455ccf00ac75353f6",
+    "reviewer-a.csv": "e56cf172904a65cc364df551353b2992d8cae1a525f4b0c5223e4467da89deb8",
+    "reviewer-b.csv": "551561ffe5ddfcf51be9c223ee943ba54900373642d6cae4944e9103cf8d95a4",
+    "source_blocks.json": "2f7ab26a4f1034a9adf5241dba107cb6e66836396ac0055b49f47a30e789000c"
+  },
+  "published_at": "2026-12-03T04:15:27.285135+00:00"
+}

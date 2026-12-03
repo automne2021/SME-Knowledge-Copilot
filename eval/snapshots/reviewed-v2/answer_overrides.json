@@ -1,0 +1,6 @@
+{
+  "v2q020": {
+    "expected_answer": "Lập biên bản BM-KHO-07, vì chênh lệch 3% vượt ngưỡng trên 2%.",
+    "reason": "Accepted rewrite asks which form a 3% count difference requires; the draft answer described the 2% threshold. Gold evidence (D06, BM-KHO-07 over 2%) is unchanged."
+  }
+}
