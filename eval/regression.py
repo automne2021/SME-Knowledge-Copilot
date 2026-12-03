@@ -1,5 +1,8 @@
 """Retrieval regression on a reviewed-v2 snapshot: ingest -> production search API, zero LLM calls.
 
+Config `mode` selects dense (default) or hybrid (02-T4: keyword index enabled on the throwaway
+collection, RRF constant and candidate depth from the config).
+
 Run from the repo root (PowerShell: $env:PYTHONPATH='backend;.'):
     python -B -m eval.regression --dataset eval/snapshots/reviewed-v2 --split dev2 \
         --config eval/configs/dense-e5-v2.json
@@ -320,14 +323,23 @@ def run(
     output = output_root / run_id
     output.mkdir(parents=True, exist_ok=False)
     storage = ROOT / "backend/.cache/regression" / run_id[-8:]
+    mode = config.get("mode", "dense")
+    require(mode in {"dense", "hybrid"}, "Unknown retrieval mode in config")
     saved = (
         settings.storage_dir,
         settings.qdrant_collection,
         settings.llm_api_key,
         settings.llm_base_url,
+        settings.lexical_index_enabled,
+        settings.retrieval_rrf_k,
+        settings.retrieval_candidate_k,
     )
     settings.storage_dir, settings.qdrant_collection = storage, "regression_" + run_id[-8:]
     settings.llm_api_key = settings.llm_base_url = None
+    # The throwaway collection is built for exactly this config; nothing else reads it.
+    settings.lexical_index_enabled = mode == "hybrid"
+    settings.retrieval_rrf_k = config.get("rrf_k", settings.retrieval_rrf_k)
+    settings.retrieval_candidate_k = config["candidate_k"]
     runtime = runtime_factory(settings)
     profile = runtime.profile
     if check_frozen:
@@ -361,6 +373,9 @@ def run(
         "config_id": config["baseline_id"],
         "config_sha256": digest_bytes(config_path.read_bytes()),
         "embedder": runtime.kind,
+        "retrieval_mode": mode,
+        "rrf_k": settings.retrieval_rrf_k if mode == "hybrid" else None,
+        "candidate_k": settings.retrieval_candidate_k,
         "profile_index_version": profile["index_version"],
         "llm_calls": 0,
         "api_model_spend_usd": 0,
@@ -391,7 +406,7 @@ def run(
                 .limit(1)
             )
             require(busy is None, "Run regression in isolation; unrelated active jobs exist")
-        vector.ensure_collection(profile["embedding_hash"])
+        vector.ensure_collection(profile["embedding_hash"], profile.get("lexical"))
         worker = IngestionWorker(
             JobQueue(sessions, settings), vector, runtime.embedder, runtime.counter, profile
         )
@@ -475,7 +490,7 @@ def run(
                     json={
                         "query": question["question"],
                         "top_k": config["evaluation_top_k"],
-                        "mode": "dense",
+                        "mode": mode,
                     },
                 )
                 row = {
@@ -568,6 +583,9 @@ def run(
                 settings.qdrant_collection,
                 settings.llm_api_key,
                 settings.llm_base_url,
+                settings.lexical_index_enabled,
+                settings.retrieval_rrf_k,
+                settings.retrieval_candidate_k,
             ) = saved
             report["run_seconds"] = round(time.perf_counter() - started_run, 3)
             write = lambda name, value: (output / name).write_text(  # noqa: E731
@@ -592,8 +610,25 @@ def main():
     parser.add_argument("--dataset", type=Path, default=ROOT / "eval/snapshots/reviewed-v2")
     parser.add_argument("--split", default="dev2")
     parser.add_argument("--config", type=Path, default=ROOT / "eval/configs/dense-e5-v2.json")
+    parser.add_argument(
+        "--confirm-test2",
+        action="store_true",
+        help="test2 is held out: run once per frozen config, only after a user-approved batch",
+    )
     args = parser.parse_args()
-    require(args.split == "dev2", "Only dev2 is allowed here; test2 runs need a separate approval")
+    require(
+        args.split == "dev2" or (args.split == "test2" and args.confirm_test2),
+        "test2 needs --confirm-test2 (one run per frozen config, user-approved batch)",
+    )
+    if args.split == "test2":
+        config_id = read_json(args.config)["baseline_id"]
+        earlier = [
+            path.name
+            for path in REPORTS.glob(f"regression_{config_id}_*")
+            if (path / "manifest.json").exists()
+            and read_json(path / "manifest.json").get("split") == "test2"
+        ]
+        require(not earlier, f"test2 already ran for this config: {earlier}")
     output = run(args.dataset.resolve(), args.split, args.config.resolve())
     metrics = read_json(output / "metrics.json")
     print(

@@ -1,0 +1,41 @@
+{
+  "baseline_id": "hybrid-e5-bm25-rrf60-c20-v2",
+  "split": "dev2",
+  "model": "intfloat/multilingual-e5-small",
+  "revision": "614241f622f53c4eeff9890bdc4f31cfecc418b3",
+  "dimension": 384,
+  "device": "cpu",
+  "dtype": "float32",
+  "distance": "Cosine",
+  "query_prefix": "query: ",
+  "passage_prefix": "passage: ",
+  "chunk_size_tokens": 350,
+  "chunk_overlap_tokens": 50,
+  "expected_index_version": "a1cffb87b517c472a9d215c026d7571fcac485aaed1fa574a8d751961f7f1466",
+  "candidate_k": 20,
+  "production_top_k": 5,
+  "evaluation_top_k": 10,
+  "score_threshold": null,
+  "metric_ks": [
+    1,
+    3,
+    5,
+    10
+  ],
+  "gold_coverage_numerator": 4,
+  "gold_coverage_denominator": 5,
+  "span_union": true,
+  "context_spans_count_as_gold": false,
+  "test_queries_for_tuning": false,
+  "dataset": "eval/snapshots/reviewed-v2",
+  "follow_up_query": "question_only_no_history",
+  "mode": "hybrid",
+  "rrf_k": 60,
+  "lexical": {
+    "version": "vi-syllable-bigram-bm25-v1",
+    "k1": 1.2,
+    "b": 0.75,
+    "avg_chunk_tokens": 170,
+    "term_hash": "blake2b-32"
+  }
+}

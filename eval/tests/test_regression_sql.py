@@ -14,6 +14,7 @@ from sqlalchemy.engine import URL
 
 from app.core.config import get_settings
 from app.services.chunking import E5TokenCounter
+from app.services.embeddings import apply_lexical
 from app.services.vectors import QdrantIndex
 from eval import regression as rg
 from tests.database_safety import validate_test_database_url
@@ -33,7 +34,8 @@ class QueryFakeEmbedder(FakeEmbedder):
 def fake_runtime(settings):
     return SimpleNamespace(
         kind="fake-test-embedder",
-        profile=fake_profile(settings),
+        # Like frozen_profile: the keyword config joins the identity when the run enables it.
+        profile=apply_lexical(fake_profile(settings), settings),
         embedder=QueryFakeEmbedder(),
         counter=E5TokenCounter(settings.hf_home / "hub"),
     )
@@ -92,3 +94,47 @@ def test_regression_ingests_searches_reports_and_cleans_up(tmp_path):
         assert vector._request("GET", allow_missing=True) is None
     finally:
         vector.close()
+
+
+def test_hybrid_regression_builds_keyword_index_and_reports_mode(tmp_path):
+    config = json.loads((rg.ROOT / "eval/configs/hybrid-e5-bm25-v2.json").read_text("utf-8"))
+    path = tmp_path / "hybrid.json"
+    path.write_text(json.dumps(config), encoding="utf-8")
+    output = rg.run(
+        rg.ROOT / "eval/snapshots/reviewed-v2",
+        "dev2",
+        path,
+        output_root=tmp_path,
+        runtime_factory=fake_runtime,
+        question_ids=["v2q049", "v2q054", "v2q041"],
+        document_ids={"D09", "D11"},
+        check_frozen=False,
+    )
+    manifest = json.loads((output / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["status"] == "completed" and manifest["cleanup_completed"]
+    assert (manifest["retrieval_mode"], manifest["rrf_k"]) == ("hybrid", 60)
+    rows = {
+        row["id"]: row
+        for row in map(json.loads, (output / "per_question.jsonl").open(encoding="utf-8"))
+    }
+    # Dense ranks are arbitrary with the fake embedder; the keyword branch finds both.
+    assert rows["v2q049"]["scores"]["hit@5"] == 1 and rows["v2q054"]["scores"]["hit@5"] == 1
+    assert get_settings().lexical_index_enabled is False  # global settings restored
+
+
+def test_test2_needs_confirmation_and_runs_once(tmp_path, monkeypatch):
+    import sys
+
+    import pytest
+
+    monkeypatch.setattr(sys, "argv", ["regression", "--split", "test2"])
+    with pytest.raises(ValueError, match="confirm-test2"):
+        rg.main()
+    config = json.loads((rg.ROOT / "eval/configs/dense-e5-v2.json").read_text("utf-8"))
+    earlier = tmp_path / f"regression_{config['baseline_id']}_x"
+    earlier.mkdir()
+    (earlier / "manifest.json").write_text(json.dumps({"split": "test2"}), encoding="utf-8")
+    monkeypatch.setattr(rg, "REPORTS", tmp_path)
+    monkeypatch.setattr(sys, "argv", ["regression", "--split", "test2", "--confirm-test2"])
+    with pytest.raises(ValueError, match="already ran"):
+        rg.main()
