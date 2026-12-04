@@ -105,6 +105,8 @@ Theo hạn mức người dùng ghi ở M1 (500 request mỗi ngày), chạy c�
 
 ## Đợt B (cần xác nhận riêng)
 
+**Cập nhật 04/12:** run dense đầu tiên dừng ở câu 21/39 vì Gemini 503 overloaded; người dùng chọn hoãn phần so sánh. Xem [report đợt B](answering-v2-dense-partial-20261204.md) và K-132. Các bước dưới đây vẫn đúng khi quay lại.
+
 1. Bạn kiểm tra quota trong ngày, rồi tạo file approval từ `plan_sha256`. Tôi chuẩn bị sẵn mẫu.
 2. Ngày 1: `run` dense trên test2. Ngày 2: `run` hybrid trên test2.
 3. `compare` để lấy phiếu; Nhân và Vy chấm các câu khác nhau.

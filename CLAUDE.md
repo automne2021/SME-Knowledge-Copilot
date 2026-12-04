@@ -32,7 +32,7 @@ Hướng dẫn cho coding assistant trong repo **SME Knowledge Copilot**: ứng 
 - Bước 00–10 và 13 hoàn thành; Bước 11 đạt 6/7; Bước 12 đạt 4/6. `main` có UI v2, quản lý phiên, logout thật, phân loại lỗi Gemini ([report](docs/ui-v2-20261113.md)); `release/m1` giữ bản chốt M1.
 - Phần còn lại của M1 do người dùng làm: video demo và phần đóng góp cá nhân (ngoài README).
 - **Sau M1:** việc mới theo [docs/roadmap/](docs/roadmap/README.md) (M2 → M4); mỗi task một đợt xác nhận; tiến độ roadmap báo **riêng** bên cạnh % M1.
-- **Roadmap 03/12/2026:** 00, 01, 03 xong; 02 đạt 4/5 (hybrid BM25 + RRF trên `main`, mặc định vẫn dense); đang làm chấm câu trả lời v2 (đợt A xong, đợt B chạy Gemini cần xác nhận). Hàng đợi ở mục 4.8 [roadmap README](docs/roadmap/README.md).
+- **Roadmap 03/12/2026:** 00, 01, 03 xong; 02 đạt 4/5 (hybrid BM25 + RRF trên `main`, mặc định vẫn dense); chấm câu trả lời v2: runner xong (đợt A); đợt B dense 04/12 bị Gemini 503 làm đứt ở câu 21/39, **hoãn so sánh**, giữ mặc định dense (K-132). Hàng đợi ở mục 4.8 [roadmap README](docs/roadmap/README.md).
 - Nhật ký các đợt trước: [docs/history/plan-log-m1.md](docs/history/plan-log-m1.md) và các report trong `docs/`.
 
 **Môi trường:** đọc [runbook khôi phục](docs/workspace-restoration-20261105.md) trước khi setup. Python 3.12.1, Node 24.11.1/npm 11.6.2; cache ở `<repo>/.cache/` (đường dẫn tuyệt đối trong `.env`). Kết nối PostgreSQL/Qdrant dùng `127.0.0.1`, không dùng `localhost` (Docker chỉ mở cổng IPv4).

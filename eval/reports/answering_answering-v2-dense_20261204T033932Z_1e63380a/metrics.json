@@ -1,0 +1,79 @@
+{
+  "overall": {
+    "questions": 21,
+    "answerable": 21,
+    "technical_failures": 1,
+    "status_match": 0.9047619047619048,
+    "correct_abstention": null,
+    "false_abstention": 0,
+    "citations_valid": 0.9523809523809523,
+    "citation_recall": 0.9047619047619048,
+    "citation_hit": 0.9523809523809523,
+    "latency_ms": {
+      "p50": 40930.902,
+      "p95_nearest_rank": 44392.698
+    }
+  },
+  "slices": {
+    "identifier": {
+      "questions": 7,
+      "answerable": 7,
+      "technical_failures": 0,
+      "status_match": 0.8571428571428571,
+      "correct_abstention": null,
+      "false_abstention": 0,
+      "citations_valid": 1,
+      "citation_recall": 0.9285714285714286,
+      "citation_hit": 1,
+      "latency_ms": {
+        "p50": 41775.941,
+        "p95_nearest_rank": 45289.159
+      }
+    },
+    "multi_doc": {
+      "questions": 1,
+      "answerable": 1,
+      "technical_failures": 1,
+      "status_match": 0,
+      "correct_abstention": null,
+      "false_abstention": null,
+      "citations_valid": 0,
+      "citation_recall": 0.0,
+      "citation_hit": 0,
+      "latency_ms": {
+        "p50": null,
+        "p95_nearest_rank": null
+      }
+    },
+    "table": {
+      "questions": 6,
+      "answerable": 6,
+      "technical_failures": 0,
+      "status_match": 1,
+      "correct_abstention": null,
+      "false_abstention": 0,
+      "citations_valid": 1,
+      "citation_recall": 0.9166666666666666,
+      "citation_hit": 1,
+      "latency_ms": {
+        "p50": 40849.496,
+        "p95_nearest_rank": 44392.698
+      }
+    },
+    "text": {
+      "questions": 7,
+      "answerable": 7,
+      "technical_failures": 0,
+      "status_match": 1,
+      "correct_abstention": null,
+      "false_abstention": 0,
+      "citations_valid": 1,
+      "citation_recall": 1.0,
+      "citation_hit": 1,
+      "latency_ms": {
+        "p50": 40700.592,
+        "p95_nearest_rank": 44179.907
+      }
+    }
+  }
+}

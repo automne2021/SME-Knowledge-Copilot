@@ -392,7 +392,7 @@ Mức học: **in đậm** = nên đọc chi tiết trong archive; thường = �
 | Worker, đồng thời | **K-005**, **K-038**, **K-049**, **K-052**, **K-064**, **K-070**, **K-071**, **K-116** |
 | Xóa, quyền riêng tư | **K-008**, **K-068**, **K-069** |
 | Auth, phân quyền | **K-015**, **K-039**, **K-040**, K-041, **K-078**, **K-115**, **K-116** |
-| Đánh giá | **K-007**, **K-022**, **K-023**, K-024, **K-025**, **K-027**, **K-047**, **K-058**, **K-066**, **K-067**, **K-086**, **K-087**, **K-088**, K-089, **K-090**, K-091, **K-092**, **K-093**, K-094, **K-095**, **K-096**, **K-097**, K-098, K-100, **K-130**, **K-131** |
+| Đánh giá | **K-007**, **K-022**, **K-023**, K-024, **K-025**, **K-027**, **K-047**, **K-058**, **K-066**, **K-067**, **K-086**, **K-087**, **K-088**, K-089, **K-090**, K-091, **K-092**, **K-093**, K-094, **K-095**, **K-096**, **K-097**, K-098, K-100, **K-130**, **K-131**, **K-132** |
 | Frontend, UX | K-076, K-077, **K-079**, **K-080**, **K-081**, K-082, **K-083**, **K-105** |
 | Vận hành, môi trường | K-013, K-014, K-016, K-017 *(lịch sử)*, K-018, **K-019**, K-020, K-021, K-028, **K-037**, **K-061**, **K-074**, K-075, K-084, K-085, **K-101**, **K-102**, K-104, **K-117** |
 | Model và chi phí | K-031, K-033, K-034, **K-095** |
@@ -723,3 +723,17 @@ Mỗi mục: **K-số — tiêu đề** · ngày · loại · 2–5 dòng (quy�
   - **So khớp chuỗi với `expected_answer`:** câu trả lời tiếng Việt diễn đạt khác nhau nên dễ sai.
 - **Giới hạn:** harness ingest và dọn dẹp giờ có ba bản sao, nên tách ở một đợt refactor riêng. Câu nối tiếp chỉ gửi câu hỏi cuối.
 - **Xem lại khi:** có kết quả đợt B; khi thêm lịch sử hội thoại (roadmap 06); hoặc khi refactor harness.
+
+### K-132 — Đợt B dense bị Gemini 503 làm đứt ở câu 21/39: giữ mặc định dense, hoãn so sánh câu trả lời
+
+04/12/2026 · evaluation, vận hành model · kết quả đo được (một phần), không phải kết quả đánh giá.
+- **Đã chạy:** dense trên test2 với Gemini thật, approval của Nhân khớp `plan_sha256`. Dừng ở v2q026 vì `generateContent` trả **503 overloaded**. Dùng 168 request (21 sinh câu trả lời, 147 đếm token), dọn dẹp xong. [Report](docs/answering-v2-dense-partial-20261204.md).
+- **Số liệu sơ bộ trên 20 câu trả lời xong:** status khớp 19/20, citation hit 20/20, không từ chối nhầm. Cả 21 câu đã hỏi đều là câu có đáp án, nên **không đại diện cho split** và không so được với hybrid.
+- **Quyết định:** giữ mặc định `dense`; người dùng chọn hoãn phần so sánh câu trả lời để làm việc khác. Không ghép run này với run sau, vì mỗi run có ledger và approval riêng.
+- **Kiến thức rút ra:**
+  - **503 khác 429.** 503 overloaded là phía Google quá tải tạm thời; 429 là hết quota. Chính sách "dừng ở lỗi đầu tiên" coi cả hai như nhau. Cách này an toàn cho quota, nhưng với run dài (khoảng 26 phút), một lỗi tạm thời cũng làm mất cả run.
+  - **Latency eval khác latency người dùng.** Khoảng 41 s mỗi câu ở đây phần lớn là chờ pacing (8 lần gọi mỗi câu, cách nhau ít nhất 5,1 s).
+- **Phương án cho lần sau (chưa chọn, cần xác nhận riêng):**
+  - Thử lại có giới hạn chỉ cho 503 overloaded: tối đa 1 lần sau khoảng 30 s, tính vào ledger và trần mỗi câu. Lỗi khác vẫn dừng ngay.
+  - Cho phép chạy tiếp từ `not_asked`: ít tốn quota hơn, nhưng làm phức tạp chuyện "một plan, một run, một ledger". Vì vậy chưa ưu tiên.
+- **Xem lại khi:** chạy lại dense và hybrid đủ 39 câu; hoặc khi lỗi 503 lặp lại.
