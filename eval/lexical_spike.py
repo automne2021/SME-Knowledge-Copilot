@@ -15,8 +15,6 @@ import argparse
 import json
 import os
 import re
-import subprocess
-import threading
 import time
 import unicodedata
 import uuid
@@ -26,6 +24,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from eval import compare as cmp
+from eval import harness
 from eval import regression as rg
 from eval.validate_dataset import require
 
@@ -383,30 +382,10 @@ def run(
     document_ids=None,
     check_frozen=True,
 ) -> Path:
-    from fastapi.testclient import TestClient
-    from sqlalchemy import create_engine, delete, select, text, update
-    from sqlalchemy.engine import URL
-    from sqlalchemy.orm import sessionmaker
+    from sqlalchemy import text
 
     from app.core.config import get_settings
-    from app.core.db import get_db
-    from app.core.security import hash_password
-    from app.main import create_app
-    from app.models import (
-        AuthToken,
-        Chunk,
-        Document,
-        DocumentRevision,
-        ProcessingJob,
-        SourceBlock,
-        User,
-        Workspace,
-    )
     from app.services import retrieval
-    from app.services.jobs import JobQueue
-    from app.services.vectors import QdrantIndex
-    from app.worker import IngestionWorker
-    from eval.ingestion_smoke import MIMES
     from eval.retrieval_gold import load_active_mapping, question_groups
     from tests.database_safety import validate_test_database_url
 
@@ -416,284 +395,149 @@ def run(
     manifest = snapshot["manifest"]
     questions, excluded = rg.select_questions(snapshot["questions"], manifest, split, question_ids)
     mapping = rg.loader_mapping(manifest, snapshot["mapping"], questions)
-    corpus = [
-        d
-        for d in manifest["documents"]
-        if d["document_id"] in mapping["documents"]
-        and (document_ids is None or d["document_id"] in document_ids)
-    ]
-    mapping["documents"] = {
-        d["document_id"]: mapping["documents"][d["document_id"]] for d in corpus
-    }
+    corpus = harness.select_corpus(manifest, mapping, document_ids)
 
     settings = get_settings()
-    target = validate_test_database_url(settings.test_database_url, settings.database_url)
+    validate_test_database_url(settings.test_database_url, settings.database_url)
     suffix = uuid.uuid4().hex[:8]
     run_id = datetime.now(UTC).strftime("lexical_spike_%Y%m%dT%H%M%SZ_") + suffix
     output = output_root / run_id
     output.mkdir(parents=True, exist_ok=False)
-    storage = rg.ROOT / "backend/.cache/regression" / suffix
-    saved = (
-        settings.storage_dir,
-        settings.qdrant_collection,
-        settings.llm_api_key,
-        settings.llm_base_url,
-    )
-    settings.storage_dir, settings.qdrant_collection = storage, "regression_" + suffix
-    settings.llm_api_key = settings.llm_base_url = None
-    runtime = runtime_factory(settings)
-    profile = runtime.profile
-    if check_frozen:
-        require(
-            profile["index_version"] == config["expected_index_version"]
-            and settings.retrieval_candidate_k == config["candidate_k"] == CANDIDATES,
-            "Runtime differs from the frozen config; version the config first",
-        )
-    engine = create_engine(
-        URL.create(
-            "postgresql+psycopg",
-            username=target.username,
-            password=target.password,
-            host="127.0.0.1" if target.host == "localhost" else target.host,
-            port=target.port,
-            database=target.database,
-        ),
-        connect_args={"connect_timeout": 5},
-    )
-    sessions = sessionmaker(engine, expire_on_commit=False)
-    vector = QdrantIndex(
-        settings.qdrant_url, settings.qdrant_collection, settings.vector_timeout_seconds
-    )
-    lexical_a = PostgresLexical(engine, "spike_lexical_" + suffix)
-    lexical_b = QdrantSparse(settings.qdrant_url, "spike_sparse_" + suffix, engine)
-    report = {
-        "run_id": run_id,
-        "dataset": str(dataset.relative_to(rg.ROOT))
-        if dataset.is_relative_to(rg.ROOT)
-        else str(dataset),
-        "dataset_manifest_sha256": snapshot["manifest_sha256"],
-        "split": split,
-        "config_id": "lexical_spike",
-        "dense_config_id": config["baseline_id"],
-        "config_sha256": rg.digest_bytes(config_path.read_bytes()),
-        "embedder": runtime.kind,
-        "profile_index_version": profile["index_version"],
-        "llm_calls": 0,
-        "api_model_spend_usd": 0,
-        "follow_up_query": "question_only_no_history",
-        "excluded_questions": excluded,
-        "spike": {
-            "tokenizer": "nfc-lower syllables + adjacent bigrams; doc indexes accented and "
-            "accent-stripped forms; query keeps its own form",
-            "option_a": "postgres side table tsvector + GIN, ts_rank_cd(normalization 0), OR query",
-            "option_b": f"qdrant sparse modifier=idf, doc BM25 tf k1={BM25_K1} b={BM25_B}, "
-            "query weights 1, SQL revalidation",
-            "fusion": f"RRF k={RRF_K}, top-{CANDIDATES} per source",
-            "scored_top_k": config["evaluation_top_k"],
-            "latency_note": "hybrid latency = dense + lexical + fusion measured sequentially; "
-            "dense is the in-process retrieval service (no HTTP)",
-        },
-        "git_commit": subprocess.check_output(
-            ["git", "rev-parse", "HEAD"], cwd=rg.ROOT, text=True
-        ).strip(),
-        "working_tree_dirty": bool(
-            subprocess.check_output(
-                ["git", "status", "--porcelain"], cwd=rg.ROOT, text=True
-            ).strip()
-        ),
-        "cleanup_completed": False,
-        "status": "running",
+    overrides = {
+        "storage_dir": harness.SCRATCH / suffix,
+        "qdrant_collection": "regression_" + suffix,
+        "llm_api_key": None,  # retrieval only: no model call is possible
+        "llm_base_url": None,
     }
-    rows = {name: [] for name in CONFIGS}
-    builds: dict = {}
-    workspace_id, admin_id = uuid.uuid4(), uuid.uuid4()
-    keys = []
-    try:
-        with sessions() as db:
-            busy = db.scalar(
-                select(ProcessingJob.id)
-                .where(
-                    ProcessingJob.kind == "ingest",
-                    ProcessingJob.status.in_(["queued", "running", "retry_wait"]),
-                )
-                .limit(1)
+    with harness.overridden_settings(settings, **overrides):
+        runtime = runtime_factory(settings)
+        profile = runtime.profile
+        if check_frozen:
+            require(
+                profile["index_version"] == config["expected_index_version"]
+                and settings.retrieval_candidate_k == config["candidate_k"] == CANDIDATES,
+                "Runtime differs from the frozen config; version the config first",
             )
-            require(busy is None, "Run the spike in isolation; unrelated active jobs exist")
-        vector.ensure_collection(profile["embedding_hash"])
-        worker = IngestionWorker(
-            JobQueue(sessions, settings), vector, runtime.embedder, runtime.counter, profile
-        )
-        app = create_app()
-
-        def db_dependency():
-            with sessions() as db:
-                yield db
-
-        app.dependency_overrides[get_db] = db_dependency
-        with sessions() as db:
-            db.add(Workspace(id=workspace_id, name="Synthetic lexical spike " + suffix))
-            db.flush()
-            db.add(
-                User(
-                    id=admin_id,
-                    workspace_id=workspace_id,
-                    username="ls." + admin_id.hex,
-                    email=admin_id.hex + "@example.invalid",
-                    display_name="knowledge_admin",
-                    role="knowledge_admin",
-                    password_hash=hash_password(rg.PASSWORD),
-                )
-            )
-            db.commit()
-        uploaded = {}
-        with TestClient(app) as client:
-            login = client.post(
-                "/api/v1/auth/login",
-                json={"username": "ls." + admin_id.hex, "password": rg.PASSWORD},
-            )
-            require(login.status_code == 200, "Synthetic login failed")
-            admin_auth = {"Authorization": "Bearer " + login.json()["data"]["access_token"]}
-            began = time.perf_counter()
-            for entry in corpus:
-                path = dataset / entry["path"]
-                result = client.post(
-                    "/api/v1/documents",
-                    headers=admin_auth,
-                    files={"file": (path.name, path.read_bytes(), MIMES[entry["format"]])},
-                )
-                require(result.status_code == 202, f"Upload failed: {entry['document_id']}")
-                terminal = worker.run_once()
-                require(
-                    terminal and terminal["status"] == "completed",
-                    f"Ingest failed: {entry['document_id']}",
-                )
-                uploaded[entry["document_id"]] = uuid.UUID(result.json()["data"]["document_id"])
-            report["ingest_seconds"] = round(time.perf_counter() - began, 3)
-
-        with sessions() as db:
-            loaded = load_active_mapping(db, workspace_id, uploaded, mapping, profile)
-            active = (
-                db.execute(
-                    text(
-                        f"select c.id::text as id, c.text, c.generation_id::text as generation_id "
-                        f"from chunks c {valid_chunks_sql()} order by c.id"
-                    ),
-                    {"workspace": workspace_id},
-                )
-                .mappings()
-                .all()
-            )
-        chunks = [{**row, "workspace_id": str(workspace_id)} for row in active]
-        generations = sorted({c["generation_id"] for c in chunks})
-        require(set(loaded["chunk_text"]) == {c["id"] for c in chunks}, "Chunk set drift")
-        builds["chunks"] = len(chunks)
-        builds["option_a"] = lexical_a.build(chunks)
-        builds["option_b"] = lexical_b.build(chunks)
-
-        user = SimpleNamespace(workspace_id=workspace_id)
-        search_runtime = SimpleNamespace(
-            profile=profile,
-            vector=vector,
-            embedder=runtime.embedder,
-            counter=runtime.counter,
-            lock=threading.Lock(),
-        )
-        mapped = {q["id"]: q for q in mapping["questions"]}
-        top_k = config["evaluation_top_k"]
-        for question in questions:
-            groups = question_groups(question, mapped[question["id"]], loaded)
-            payload = SimpleNamespace(
-                query=question["question"],
-                top_k=CANDIDATES,
-                mode="dense",
-                filters=SimpleNamespace(document_ids=[], folder_ids=[]),
-            )
-            began = time.perf_counter()
-            with sessions() as db:
-                dense_hits = retrieval.search(db, user, payload, settings, lambda: search_runtime)[
-                    "hits"
-                ]
-            dense_ms = (time.perf_counter() - began) * 1000
-            for hit in dense_hits:
-                require(
-                    loaded["chunk_text"].get(hit["chunk_id"]) == hit["excerpt"], "Dense text drift"
-                )
-            dense = [hit["chunk_id"] for hit in dense_hits]
-            began = time.perf_counter()
-            from_a = lexical_a.search(workspace_id, question["question"])
-            a_ms = (time.perf_counter() - began) * 1000
-            began = time.perf_counter()
-            from_b = lexical_b.search(workspace_id, generations, question["question"])
-            b_ms = (time.perf_counter() - began) * 1000
-            began = time.perf_counter()
-            fused_a = rrf([dense, from_a])
-            fuse_a_ms = (time.perf_counter() - began) * 1000
-            began = time.perf_counter()
-            fused_b = rrf([dense, from_b])
-            fuse_b_ms = (time.perf_counter() - began) * 1000
-            spans = loaded["chunk_spans"]
-            for name, ranked, ms in [
-                ("dense", dense, dense_ms),
-                ("lexical_a", from_a, a_ms),
-                ("lexical_b", from_b, b_ms),
-                ("hybrid_a", fused_a, dense_ms + a_ms + fuse_a_ms),
-                ("hybrid_b", fused_b, dense_ms + b_ms + fuse_b_ms),
-            ]:
-                rows[name].append(score_row(question, groups, ranked, spans, ms, top_k))
-        report["status"] = "completed"
-    except Exception as exc:
-        report["status"], report["error_type"] = "failed", type(exc).__name__
-        raise
-    finally:
-        closer = getattr(runtime.embedder, "close", None)
-        if closer:
-            closer()
+        report = {
+            "run_id": run_id,
+            "dataset": harness.dataset_label(dataset),
+            "dataset_manifest_sha256": snapshot["manifest_sha256"],
+            "split": split,
+            "config_id": "lexical_spike",
+            "dense_config_id": config["baseline_id"],
+            "config_sha256": rg.digest_bytes(config_path.read_bytes()),
+            "embedder": runtime.kind,
+            "profile_index_version": profile["index_version"],
+            "llm_calls": 0,
+            "api_model_spend_usd": 0,
+            "follow_up_query": "question_only_no_history",
+            "excluded_questions": excluded,
+            "spike": {
+                "tokenizer": "nfc-lower syllables + adjacent bigrams; doc indexes accented and "
+                "accent-stripped forms; query keeps its own form",
+                "option_a": "postgres side table tsvector + GIN, ts_rank_cd(normalization 0), "
+                "OR query",
+                "option_b": f"qdrant sparse modifier=idf, doc BM25 tf k1={BM25_K1} b={BM25_B}, "
+                "query weights 1, SQL revalidation",
+                "fusion": f"RRF k={RRF_K}, top-{CANDIDATES} per source",
+                "scored_top_k": config["evaluation_top_k"],
+                "latency_note": "hybrid latency = dense + lexical + fusion measured sequentially; "
+                "dense is the in-process retrieval service (no HTTP)",
+            },
+            **harness.git_state(),
+            "cleanup_completed": False,
+            "status": "running",
+        }
+        rows = {name: [] for name in CONFIGS}
+        builds: dict = {}
         try:
-            lexical_a.drop()
-            lexical_b.drop()
-            vector._request("DELETE", allow_missing=True)
-            with sessions() as db:
-                ids = select(Document.id).where(Document.workspace_id == workspace_id)
-                revisions = select(DocumentRevision.id).where(DocumentRevision.document_id.in_(ids))
-                keys = db.scalars(
-                    select(DocumentRevision.storage_key).where(
-                        DocumentRevision.document_id.in_(ids)
+            workspace = harness.SyntheticWorkspace(
+                settings,
+                runtime,
+                report,
+                name="Synthetic lexical spike " + suffix,
+                username_prefix="ls.",
+            )
+            with workspace as ws:
+                lexical_a = PostgresLexical(ws.engine, "spike_lexical_" + suffix)
+                lexical_b = QdrantSparse(settings.qdrant_url, "spike_sparse_" + suffix, ws.engine)
+                # Dropped before the shared cleanup; a failed drop leaves cleanup_completed False.
+                ws.on_cleanup(lexical_a.drop)
+                ws.on_cleanup(lexical_b.drop)
+                with ws.client() as client:
+                    admin_auth = ws.login(client)
+                    uploaded, _, report["ingest_seconds"] = ws.ingest(
+                        client, admin_auth, dataset, corpus
                     )
-                ).all()
-                db.execute(
-                    update(Document)
-                    .where(Document.workspace_id == workspace_id)
-                    .values(status="failed", active_revision_id=None, active_generation_id=None)
-                )
-                db.execute(delete(ProcessingJob).where(ProcessingJob.document_id.in_(ids)))
-                db.execute(delete(Chunk).where(Chunk.revision_id.in_(revisions)))
-                db.execute(delete(SourceBlock).where(SourceBlock.revision_id.in_(revisions)))
-                db.execute(delete(DocumentRevision).where(DocumentRevision.document_id.in_(ids)))
-                db.execute(delete(Document).where(Document.workspace_id == workspace_id))
-                users = select(User.id).where(User.workspace_id == workspace_id)
-                db.execute(delete(AuthToken).where(AuthToken.user_id.in_(users)))
-                db.execute(delete(User).where(User.workspace_id == workspace_id))
-                db.execute(delete(Workspace).where(Workspace.id == workspace_id))
-                db.commit()
-            for key in keys:
-                path = (storage / key).resolve()
-                require(path.is_relative_to(storage.resolve()), "Refusing cleanup outside storage")
-                path.unlink(missing_ok=True)
-            if storage.exists():
-                for folder in sorted(storage.rglob("*"), reverse=True):
-                    if folder.is_dir():
-                        folder.rmdir()
-                storage.rmdir()
-            report["cleanup_completed"] = True
+                with ws.sessions() as db:
+                    loaded = load_active_mapping(db, ws.workspace_id, uploaded, mapping, profile)
+                    active = (
+                        db.execute(
+                            text(
+                                "select c.id::text as id, c.text, "
+                                "c.generation_id::text as generation_id "
+                                f"from chunks c {valid_chunks_sql()} order by c.id"
+                            ),
+                            {"workspace": ws.workspace_id},
+                        )
+                        .mappings()
+                        .all()
+                    )
+                chunks = [{**row, "workspace_id": str(ws.workspace_id)} for row in active]
+                generations = sorted({c["generation_id"] for c in chunks})
+                require(set(loaded["chunk_text"]) == {c["id"] for c in chunks}, "Chunk set drift")
+                builds["chunks"] = len(chunks)
+                builds["option_a"] = lexical_a.build(chunks)
+                builds["option_b"] = lexical_b.build(chunks)
+                top_k = config["evaluation_top_k"]
+                user = SimpleNamespace(workspace_id=ws.workspace_id)
+                mapped = {q["id"]: q for q in mapping["questions"]}
+                for question in questions:
+                    groups = question_groups(question, mapped[question["id"]], loaded)
+                    payload = SimpleNamespace(
+                        query=question["question"],
+                        top_k=CANDIDATES,
+                        mode="dense",
+                        filters=SimpleNamespace(document_ids=[], folder_ids=[]),
+                    )
+                    began = time.perf_counter()
+                    with ws.sessions() as db:
+                        dense_hits = retrieval.search(
+                            db, user, payload, settings, lambda: ws.search_runtime
+                        )["hits"]
+                    dense_ms = (time.perf_counter() - began) * 1000
+                    for hit in dense_hits:
+                        require(
+                            loaded["chunk_text"].get(hit["chunk_id"]) == hit["excerpt"],
+                            "Dense text drift",
+                        )
+                    dense = [hit["chunk_id"] for hit in dense_hits]
+                    began = time.perf_counter()
+                    from_a = lexical_a.search(ws.workspace_id, question["question"])
+                    a_ms = (time.perf_counter() - began) * 1000
+                    began = time.perf_counter()
+                    from_b = lexical_b.search(ws.workspace_id, generations, question["question"])
+                    b_ms = (time.perf_counter() - began) * 1000
+                    began = time.perf_counter()
+                    fused_a = rrf([dense, from_a])
+                    fuse_a_ms = (time.perf_counter() - began) * 1000
+                    began = time.perf_counter()
+                    fused_b = rrf([dense, from_b])
+                    fuse_b_ms = (time.perf_counter() - began) * 1000
+                    spans = loaded["chunk_spans"]
+                    for name, ranked, ms in [
+                        ("dense", dense, dense_ms),
+                        ("lexical_a", from_a, a_ms),
+                        ("lexical_b", from_b, b_ms),
+                        ("hybrid_a", fused_a, dense_ms + a_ms + fuse_a_ms),
+                        ("hybrid_b", fused_b, dense_ms + b_ms + fuse_b_ms),
+                    ]:
+                        rows[name].append(score_row(question, groups, ranked, spans, ms, top_k))
+            report["status"] = "completed"
+        except Exception as exc:
+            report["status"], report["error_type"] = "failed", type(exc).__name__
+            raise
         finally:
-            vector.close()
-            engine.dispose()
-            (
-                settings.storage_dir,
-                settings.qdrant_collection,
-                settings.llm_api_key,
-                settings.llm_base_url,
-            ) = saved
             report["run_seconds"] = round(time.perf_counter() - started_run, 3)
             report["builds"] = builds
             write_json(output / "manifest.json", report)

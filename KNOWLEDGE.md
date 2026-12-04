@@ -392,7 +392,7 @@ Mức học: **in đậm** = nên đọc chi tiết trong archive; thường = �
 | Worker, đồng thời | **K-005**, **K-038**, **K-049**, **K-052**, **K-064**, **K-070**, **K-071**, **K-116** |
 | Xóa, quyền riêng tư | **K-008**, **K-068**, **K-069** |
 | Auth, phân quyền | **K-015**, **K-039**, **K-040**, K-041, **K-078**, **K-115**, **K-116** |
-| Đánh giá | **K-007**, **K-022**, **K-023**, K-024, **K-025**, **K-027**, **K-047**, **K-058**, **K-066**, **K-067**, **K-086**, **K-087**, **K-088**, K-089, **K-090**, K-091, **K-092**, **K-093**, K-094, **K-095**, **K-096**, **K-097**, K-098, K-100, **K-130**, **K-131**, **K-132** |
+| Đánh giá | **K-007**, **K-022**, **K-023**, K-024, **K-025**, **K-027**, **K-047**, **K-058**, **K-066**, **K-067**, **K-086**, **K-087**, **K-088**, K-089, **K-090**, K-091, **K-092**, **K-093**, K-094, **K-095**, **K-096**, **K-097**, K-098, K-100, **K-130**, **K-131**, **K-132**, **K-133** |
 | Frontend, UX | K-076, K-077, **K-079**, **K-080**, **K-081**, K-082, **K-083**, **K-105** |
 | Vận hành, môi trường | K-013, K-014, K-016, K-017 *(lịch sử)*, K-018, **K-019**, K-020, K-021, K-028, **K-037**, **K-061**, **K-074**, K-075, K-084, K-085, **K-101**, **K-102**, K-104, **K-117** |
 | Model và chi phí | K-031, K-033, K-034, **K-095** |
@@ -721,7 +721,7 @@ Mỗi mục: **K-số — tiêu đề** · ngày · loại · 2–5 dòng (quy�
 - **Phương án chưa chọn:**
   - **LLM làm giám khảo:** tốn thêm quota, và model chấm model cùng họ có thiên lệch. Có thể làm sau, có hiệu chỉnh bằng phiếu người.
   - **So khớp chuỗi với `expected_answer`:** câu trả lời tiếng Việt diễn đạt khác nhau nên dễ sai.
-- **Giới hạn:** harness ingest và dọn dẹp giờ có ba bản sao, nên tách ở một đợt refactor riêng. Câu nối tiếp chỉ gửi câu hỏi cuối.
+- **Giới hạn:** harness ingest và dọn dẹp từng có ba bản sao (đã gom 04/12, K-133). Câu nối tiếp chỉ gửi câu hỏi cuối.
 - **Xem lại khi:** có kết quả đợt B; khi thêm lịch sử hội thoại (roadmap 06); hoặc khi refactor harness.
 
 ### K-132 — Đợt B dense bị Gemini 503 làm đứt ở câu 21/39: giữ mặc định dense, hoãn so sánh câu trả lời
@@ -737,3 +737,25 @@ Mỗi mục: **K-số — tiêu đề** · ngày · loại · 2–5 dòng (quy�
   - Thử lại có giới hạn chỉ cho 503 overloaded: tối đa 1 lần sau khoảng 30 s, tính vào ledger và trần mỗi câu. Lỗi khác vẫn dừng ngay.
   - Cho phép chạy tiếp từ `not_asked`: ít tốn quota hơn, nhưng làm phức tạp chuyện "một plan, một run, một ledger". Vì vậy chưa ưu tiên.
 - **Xem lại khi:** chạy lại dense và hybrid đủ 39 câu; hoặc khi lỗi 503 lặp lại.
+
+### K-133 — Gom harness của ba runner eval v2 vào `eval/harness.py`; runner M1 giữ nguyên
+
+04/12/2026 · evaluation, chất lượng code · đã triển khai, không gọi model. [Report](docs/eval-harness-refactor-20261204.md).
+- **Bối cảnh:** regression, lexical spike và answering v2 chép cùng một đoạn harness khoảng 150 dòng: cấu hình tạm, DB test, kiểm tra job, collection tạm, workspace, ingest, dọn dẹp. Phần dọn dẹp là chỗ bảo vệ DB test, nên sửa một chỗ mà quên hai chỗ là rủi ro thật.
+- **Chọn:**
+  - Module `eval/harness.py` gồm vài hàm và hai context manager: `overridden_settings` và `SyntheticWorkspace`.
+  - Mỗi runner giữ phần riêng: hỏi search, chat với ledger, hoặc index lexical tạm.
+  - Ba runner bớt 490 dòng.
+- **Vì sao dùng context manager thay vì base class:**
+  - `with` bảo đảm dọn dẹp và trả lại cấu hình theo cú pháp, kể cả khi lỗi. Đây đúng là điều cần chứng minh.
+  - Base class kiểu "template method" buộc ba runner rất khác nhau vào cùng một khung; khi phỏng vấn cũng khó giải thích luồng hơn.
+- **Vì sao không gom runner M1:** chúng đã tạo ra số liệu M1 (held-out 29/30, benchmark Bước 07). Đụng vào chúng thì phải chứng minh lại số liệu cũ. Cùng lý do với K-126.
+- **Hai lỗi tiềm ẩn được sửa nhờ gom:**
+  - Cấu hình toàn cục không được trả lại nếu lỗi xảy ra giữa lúc đổi cấu hình và lúc vào `try`.
+  - Hook dọn index riêng của spike bị lỗi thì toàn bộ phần dọn chung bị bỏ qua. Bây giờ phần dọn chung vẫn chạy, `cleanup_completed` vẫn là `false`.
+- **Kiểm chứng:**
+  - So hình dạng đầu ra trước và sau trên 5 lần chạy giả: 0 khác biệt, sau khi loại các trường vốn dao động giữa hai lần chạy trước refactor.
+  - 5 test mới cho harness (3 test trên PostgreSQL và Qdrant thật).
+  - Test SQL cũ của ba runner không phải sửa.
+- **Kiến thức:** trước khi refactor code tạo số liệu, hãy chụp "hình dạng" đầu ra rồi so sau khi sửa. Chạy chụp hai lần trước khi sửa để biết trường nào vốn dao động; nếu không sẽ nhầm nhiễu thành lỗi do refactor.
+- **Xem lại khi:** thêm runner eval mới (dùng harness ngay); hoặc khi cần chạy lại runner M1 (lúc đó mới cân nhắc chuyển, kèm chứng minh số liệu).

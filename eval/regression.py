@@ -18,8 +18,6 @@ import json
 import math
 import os
 import statistics
-import subprocess
-import threading
 import time
 import uuid
 from collections import defaultdict
@@ -27,12 +25,13 @@ from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
 
+from eval import harness
 from eval.metrics import retrieval_scores
 from eval.validate_dataset import require
 
 ROOT = Path(__file__).resolve().parents[1]
 REPORTS = ROOT / "eval/reports"
-PASSWORD = "regression-synthetic-password"
+PASSWORD = harness.PASSWORD
 
 
 def digest_bytes(data: bytes) -> str:
@@ -261,29 +260,7 @@ def run(
     document_ids=None,
     check_frozen=True,
 ) -> Path:
-    from fastapi.testclient import TestClient
-    from sqlalchemy import create_engine, delete, select, update
-    from sqlalchemy.engine import URL
-    from sqlalchemy.orm import sessionmaker
-
     from app.core.config import get_settings
-    from app.core.db import get_db
-    from app.core.security import hash_password
-    from app.main import create_app
-    from app.models import (
-        AuthToken,
-        Chunk,
-        Document,
-        DocumentRevision,
-        ProcessingJob,
-        SourceBlock,
-        User,
-        Workspace,
-    )
-    from app.services.jobs import JobQueue
-    from app.services.vectors import QdrantIndex
-    from app.worker import IngestionWorker
-    from eval.ingestion_smoke import MIMES
     from eval.retrieval_gold import load_active_mapping, question_groups
     from eval.span_metrics import ranked_group_hits
     from tests.database_safety import validate_test_database_url
@@ -294,15 +271,7 @@ def run(
     manifest = snapshot["manifest"]
     questions, excluded = select_questions(snapshot["questions"], manifest, split, question_ids)
     mapping = loader_mapping(manifest, snapshot["mapping"], questions)
-    corpus = [
-        d
-        for d in manifest["documents"]
-        if d["document_id"] in mapping["documents"]
-        and (document_ids is None or d["document_id"] in document_ids)
-    ]
-    mapping["documents"] = {
-        d["document_id"]: mapping["documents"][d["document_id"]] for d in corpus
-    }
+    corpus = harness.select_corpus(manifest, mapping, document_ids)
     for question in mapping["questions"]:
         require(
             {e["document_id"] for e in question["evidence"]} <= set(mapping["documents"]),
@@ -315,278 +284,132 @@ def run(
     ]
 
     settings = get_settings()
-    target = validate_test_database_url(settings.test_database_url, settings.database_url)
+    validate_test_database_url(settings.test_database_url, settings.database_url)
     run_id = (
         datetime.now(UTC).strftime(f"regression_{config['baseline_id']}_%Y%m%dT%H%M%SZ_")
         + uuid.uuid4().hex[:8]
     )
     output = output_root / run_id
     output.mkdir(parents=True, exist_ok=False)
-    storage = ROOT / "backend/.cache/regression" / run_id[-8:]
     mode = config.get("mode", "dense")
     require(mode in {"dense", "hybrid"}, "Unknown retrieval mode in config")
-    saved = (
-        settings.storage_dir,
-        settings.qdrant_collection,
-        settings.llm_api_key,
-        settings.llm_base_url,
-        settings.lexical_index_enabled,
-        settings.retrieval_rrf_k,
-        settings.retrieval_candidate_k,
-    )
-    settings.storage_dir, settings.qdrant_collection = storage, "regression_" + run_id[-8:]
-    settings.llm_api_key = settings.llm_base_url = None
-    # The throwaway collection is built for exactly this config; nothing else reads it.
-    settings.lexical_index_enabled = mode == "hybrid"
-    settings.retrieval_rrf_k = config.get("rrf_k", settings.retrieval_rrf_k)
-    settings.retrieval_candidate_k = config["candidate_k"]
-    runtime = runtime_factory(settings)
-    profile = runtime.profile
-    if check_frozen:
-        require(
-            profile["index_version"] == config["expected_index_version"]
-            and settings.retrieval_candidate_k == config["candidate_k"]
-            and settings.retrieval_top_k == config["production_top_k"]
-            and settings.retrieval_score_threshold == config["score_threshold"],
-            "Runtime differs from the frozen config; version the config first",
-        )
-    engine = create_engine(
-        URL.create(
-            "postgresql+psycopg",
-            username=target.username,
-            password=target.password,
-            host="127.0.0.1" if target.host == "localhost" else target.host,
-            port=target.port,
-            database=target.database,
-        ),
-        connect_args={"connect_timeout": 5},
-    )
-    sessions = sessionmaker(engine, expire_on_commit=False)
-    vector = QdrantIndex(
-        settings.qdrant_url, settings.qdrant_collection, settings.vector_timeout_seconds
-    )
-    report = {
-        "run_id": run_id,
-        "dataset": str(dataset.relative_to(ROOT)) if dataset.is_relative_to(ROOT) else str(dataset),
-        "dataset_manifest_sha256": snapshot["manifest_sha256"],
-        "split": split,
-        "config_id": config["baseline_id"],
-        "config_sha256": digest_bytes(config_path.read_bytes()),
-        "embedder": runtime.kind,
-        "retrieval_mode": mode,
-        "rrf_k": settings.retrieval_rrf_k if mode == "hybrid" else None,
-        "candidate_k": settings.retrieval_candidate_k,
-        "profile_index_version": profile["index_version"],
-        "llm_calls": 0,
-        "api_model_spend_usd": 0,
-        "follow_up_query": "question_only_no_history",
-        "excluded_questions": excluded,
-        "skipped_documents": skipped_documents,
-        "git_commit": subprocess.check_output(
-            ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
-        ).strip(),
-        "working_tree_dirty": bool(
-            subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT, text=True).strip()
-        ),
-        "cleanup_completed": False,
-        "status": "running",
+    overrides = {
+        "storage_dir": harness.SCRATCH / run_id[-8:],
+        "qdrant_collection": "regression_" + run_id[-8:],
+        "llm_api_key": None,  # retrieval only: no model call is possible
+        "llm_base_url": None,
+        # The throwaway collection is built for exactly this config; nothing else reads it.
+        "lexical_index_enabled": mode == "hybrid",
+        "retrieval_rrf_k": config.get("rrf_k", settings.retrieval_rrf_k),
+        "retrieval_candidate_k": config["candidate_k"],
     }
-    (output / "config.json").write_bytes(config_path.read_bytes())
-    rows, ingestion, uploaded = [], [], {}
-    workspace_id, admin_id, member_id = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
-    keys = []
-    try:
-        with sessions() as db:
-            busy = db.scalar(
-                select(ProcessingJob.id)
-                .where(
-                    ProcessingJob.kind == "ingest",
-                    ProcessingJob.status.in_(["queued", "running", "retry_wait"]),
-                )
-                .limit(1)
+    with harness.overridden_settings(settings, **overrides):
+        runtime = runtime_factory(settings)
+        profile = runtime.profile
+        if check_frozen:
+            require(
+                profile["index_version"] == config["expected_index_version"]
+                and settings.retrieval_candidate_k == config["candidate_k"]
+                and settings.retrieval_top_k == config["production_top_k"]
+                and settings.retrieval_score_threshold == config["score_threshold"],
+                "Runtime differs from the frozen config; version the config first",
             )
-            require(busy is None, "Run regression in isolation; unrelated active jobs exist")
-        vector.ensure_collection(profile["embedding_hash"], profile.get("lexical"))
-        worker = IngestionWorker(
-            JobQueue(sessions, settings), vector, runtime.embedder, runtime.counter, profile
-        )
-        app = create_app()
-
-        def db_dependency():
-            with sessions() as db:
-                yield db
-
-        app.dependency_overrides[get_db] = db_dependency
-        app.state.search_runtime = SimpleNamespace(
-            profile=profile,
-            vector=vector,
-            embedder=runtime.embedder,
-            counter=runtime.counter,
-            lock=threading.Lock(),
-            close=lambda: None,
-        )
-        with sessions() as db:
-            db.add(Workspace(id=workspace_id, name="Synthetic regression " + run_id[-8:]))
-            db.flush()
-            encoded = hash_password(PASSWORD)
-            for user_id, role in [(admin_id, "knowledge_admin"), (member_id, "member")]:
-                db.add(
-                    User(
-                        id=user_id,
-                        workspace_id=workspace_id,
-                        username="rg." + user_id.hex,
-                        email=user_id.hex + "@example.invalid",
-                        display_name=role,
-                        role=role,
-                        password_hash=encoded,
-                    )
-                )
-            db.commit()
-        with TestClient(app) as client:
-
-            def auth(user_id):
-                result = client.post(
-                    "/api/v1/auth/login",
-                    json={"username": "rg." + user_id.hex, "password": PASSWORD},
-                )
-                require(result.status_code == 200, "Synthetic login failed")
-                return {"Authorization": "Bearer " + result.json()["data"]["access_token"]}
-
-            admin_auth, member_auth = auth(admin_id), auth(member_id)
-            ingest_started = time.perf_counter()
-            for entry in corpus:
-                path = dataset / entry["path"]
-                began = time.perf_counter()
-                result = client.post(
-                    "/api/v1/documents",
-                    headers=admin_auth,
-                    files={"file": (path.name, path.read_bytes(), MIMES[entry["format"]])},
-                )
-                require(result.status_code == 202, f"Upload failed: {entry['document_id']}")
-                data = result.json()["data"]
-                terminal = worker.run_once()
-                require(
-                    terminal and terminal["status"] == "completed",
-                    f"Ingest failed: {entry['document_id']}",
-                )
-                uploaded[entry["document_id"]] = uuid.UUID(data["document_id"])
-                ingestion.append(
-                    {
-                        "reference": entry["document_id"],
-                        "document_id": data["document_id"],
-                        "seconds": round(time.perf_counter() - began, 3),
-                    }
-                )
-            report["ingest_seconds"] = round(time.perf_counter() - ingest_started, 3)
-            with sessions() as db:
-                loaded = load_active_mapping(db, workspace_id, uploaded, mapping, profile)
-            mapped = {q["id"]: q for q in mapping["questions"]}
-            for question in questions:
-                groups = question_groups(question, mapped[question["id"]], loaded)
-                began = time.perf_counter()
-                result = client.post(
-                    "/api/v1/search",
-                    headers=member_auth,
-                    json={
-                        "query": question["question"],
-                        "top_k": config["evaluation_top_k"],
-                        "mode": mode,
-                    },
-                )
-                row = {
-                    "id": question["id"],
-                    "slice": question["slice"],
-                    "question_type": question["question_type"],
-                    "query": question["question"],
-                    "required_groups": sorted(groups),
-                    "http_status": result.status_code,
-                    "latency_ms": round((time.perf_counter() - began) * 1000, 3),
-                }
-                if result.status_code != 200:
-                    row.update(status="failed", error_code=result.json()["error"]["code"])
-                else:
-                    hits = result.json()["data"]["hits"]
-                    for hit in hits:
-                        require(
-                            loaded["chunk_text"].get(hit["chunk_id"]) == hit["excerpt"],
-                            "Search text differs from canonical active source",
-                        )
-                    ranks = ranked_group_hits(
-                        groups, [loaded["chunk_spans"][hit["chunk_id"]] for hit in hits]
-                    )
-                    row.update(
-                        status="completed",
-                        hit_count=len(hits),
-                        hits=[
-                            {"rank": i, "chunk_id": h["chunk_id"], "score": h.get("score")}
-                            for i, h in enumerate(hits, 1)
-                        ],
-                        ranked_group_hits=[sorted(found) for found in ranks],
-                    )
-                row["scores"] = question_scores(row)
-                rows.append(row)
-        metrics = aggregate_by_slice(rows)
-        report["status"] = (
-            "completed"
-            if metrics["overall"]["technical_failures"] == 0
-            else "completed_with_errors"
-        )
-    except Exception as exc:
-        report["status"], report["error_type"] = "failed", type(exc).__name__
-        metrics = aggregate_by_slice(rows) if rows else None
-        raise
-    finally:
-        closer = getattr(runtime.embedder, "close", None)
-        if closer:
-            closer()
+        report = {
+            "run_id": run_id,
+            "dataset": harness.dataset_label(dataset),
+            "dataset_manifest_sha256": snapshot["manifest_sha256"],
+            "split": split,
+            "config_id": config["baseline_id"],
+            "config_sha256": digest_bytes(config_path.read_bytes()),
+            "embedder": runtime.kind,
+            "retrieval_mode": mode,
+            "rrf_k": settings.retrieval_rrf_k if mode == "hybrid" else None,
+            "candidate_k": settings.retrieval_candidate_k,
+            "profile_index_version": profile["index_version"],
+            "llm_calls": 0,
+            "api_model_spend_usd": 0,
+            "follow_up_query": "question_only_no_history",
+            "excluded_questions": excluded,
+            "skipped_documents": skipped_documents,
+            **harness.git_state(),
+            "cleanup_completed": False,
+            "status": "running",
+        }
+        (output / "config.json").write_bytes(config_path.read_bytes())
+        rows, ingestion, metrics = [], [], None
         try:
-            vector._request("DELETE", allow_missing=True)
-            with sessions() as db:
-                ids = select(Document.id).where(Document.workspace_id == workspace_id)
-                revisions = select(DocumentRevision.id).where(DocumentRevision.document_id.in_(ids))
-                keys = db.scalars(
-                    select(DocumentRevision.storage_key).where(
-                        DocumentRevision.document_id.in_(ids)
-                    )
-                ).all()
-                db.execute(
-                    update(Document)
-                    .where(Document.workspace_id == workspace_id)
-                    .values(status="failed", active_revision_id=None, active_generation_id=None)
+            workspace = harness.SyntheticWorkspace(
+                settings,
+                runtime,
+                report,
+                name="Synthetic regression " + run_id[-8:],
+                username_prefix="rg.",
+                roles=("knowledge_admin", "member"),
+            )
+            with workspace as ws, ws.client() as client:
+                admin_auth = ws.login(client, "knowledge_admin")
+                member_auth = ws.login(client, "member")
+                uploaded, ingestion, report["ingest_seconds"] = ws.ingest(
+                    client, admin_auth, dataset, corpus
                 )
-                db.execute(delete(ProcessingJob).where(ProcessingJob.document_id.in_(ids)))
-                db.execute(delete(Chunk).where(Chunk.revision_id.in_(revisions)))
-                db.execute(delete(SourceBlock).where(SourceBlock.revision_id.in_(revisions)))
-                db.execute(delete(DocumentRevision).where(DocumentRevision.document_id.in_(ids)))
-                db.execute(delete(Document).where(Document.workspace_id == workspace_id))
-                users = select(User.id).where(User.workspace_id == workspace_id)
-                db.execute(delete(AuthToken).where(AuthToken.user_id.in_(users)))
-                db.execute(delete(User).where(User.workspace_id == workspace_id))
-                db.execute(delete(Workspace).where(Workspace.id == workspace_id))
-                db.commit()
-            for key in keys:
-                path = (storage / key).resolve()
-                require(path.is_relative_to(storage.resolve()), "Refusing cleanup outside storage")
-                path.unlink(missing_ok=True)
-            if storage.exists():
-                # Only empty per-workspace folders remain; rmdir refuses anything non-empty.
-                for folder in sorted(storage.rglob("*"), reverse=True):
-                    if folder.is_dir():
-                        folder.rmdir()
-                storage.rmdir()
-            report["cleanup_completed"] = True
+                with ws.sessions() as db:
+                    loaded = load_active_mapping(db, ws.workspace_id, uploaded, mapping, profile)
+                mapped = {q["id"]: q for q in mapping["questions"]}
+                for question in questions:
+                    groups = question_groups(question, mapped[question["id"]], loaded)
+                    began = time.perf_counter()
+                    result = client.post(
+                        "/api/v1/search",
+                        headers=member_auth,
+                        json={
+                            "query": question["question"],
+                            "top_k": config["evaluation_top_k"],
+                            "mode": mode,
+                        },
+                    )
+                    row = {
+                        "id": question["id"],
+                        "slice": question["slice"],
+                        "question_type": question["question_type"],
+                        "query": question["question"],
+                        "required_groups": sorted(groups),
+                        "http_status": result.status_code,
+                        "latency_ms": round((time.perf_counter() - began) * 1000, 3),
+                    }
+                    if result.status_code != 200:
+                        row.update(status="failed", error_code=result.json()["error"]["code"])
+                    else:
+                        hits = result.json()["data"]["hits"]
+                        for hit in hits:
+                            require(
+                                loaded["chunk_text"].get(hit["chunk_id"]) == hit["excerpt"],
+                                "Search text differs from canonical active source",
+                            )
+                        ranks = ranked_group_hits(
+                            groups, [loaded["chunk_spans"][hit["chunk_id"]] for hit in hits]
+                        )
+                        row.update(
+                            status="completed",
+                            hit_count=len(hits),
+                            hits=[
+                                {"rank": i, "chunk_id": h["chunk_id"], "score": h.get("score")}
+                                for i, h in enumerate(hits, 1)
+                            ],
+                            ranked_group_hits=[sorted(found) for found in ranks],
+                        )
+                    row["scores"] = question_scores(row)
+                    rows.append(row)
+            metrics = aggregate_by_slice(rows)
+            report["status"] = (
+                "completed"
+                if metrics["overall"]["technical_failures"] == 0
+                else "completed_with_errors"
+            )
+        except Exception as exc:
+            report["status"], report["error_type"] = "failed", type(exc).__name__
+            metrics = aggregate_by_slice(rows) if rows else None
+            raise
         finally:
-            vector.close()
-            engine.dispose()
-            (
-                settings.storage_dir,
-                settings.qdrant_collection,
-                settings.llm_api_key,
-                settings.llm_base_url,
-                settings.lexical_index_enabled,
-                settings.retrieval_rrf_k,
-                settings.retrieval_candidate_k,
-            ) = saved
             report["run_seconds"] = round(time.perf_counter() - started_run, 3)
             write = lambda name, value: (output / name).write_text(  # noqa: E731
                 json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"

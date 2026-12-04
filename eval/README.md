@@ -207,6 +207,10 @@ $env:PYTHONPATH='backend;.'
 - Output `eval/reports/regression_<config>_<timestamp>/`: `manifest.json`, `metrics.json` (tổng và theo slice), `per_question.jsonl`, `summary.md`, `ingestion.json`, `config.json`.
 - Các câu trong `excluded_from_primary_score` (scan) được liệt kê trong manifest, không tính điểm. Câu nối tiếp chỉ gửi câu hỏi cuối.
 - Baseline dense E5 dev2: [report](../docs/eval-v2-regression-20261203.md).
+- **Harness chung cho runner v2** (`eval/harness.py`, [report](../docs/eval-harness-refactor-20261204.md)):
+  - `SyntheticWorkspace` tạo workspace, collection và thư mục tạm, rồi luôn dọn sạch khi thoát.
+  - `overridden_settings` đổi cấu hình toàn cục và luôn trả lại.
+  - Runner v2 mới nên dùng harness này. Runner M1 giữ bản sao riêng có chủ đích.
 - **Chấm câu trả lời v2** (`eval/answering_v2.py`, [report](../docs/answering-v2-runner-20261203.md)):
   - `plan` không gọi model và in `plan_sha256`.
   - `run --approval <file>` chỉ chạy khi file approval khớp plan và xác nhận free tier/quota của ngày chạy. Mọi lệnh Gemini đi qua ledger một lần và pacing của M1; run dừng ở lỗi đầu tiên.

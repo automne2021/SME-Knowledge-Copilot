@@ -100,7 +100,7 @@ Theo hạn mức người dùng ghi ở M1 (500 request mỗi ngày), chạy c�
 
 - **Điểm tự động không chấm nội dung.** Đúng/sai cần người chấm theo phiếu.
 - **Câu nối tiếp chỉ gửi câu hỏi cuối,** vì search chưa nhận lịch sử (roadmap 06), giống runner hồi quy.
-- **Harness ingest và dọn dẹp giờ có ba bản sao** (regression, spike, answering). Nên tách thành module chung ở một đợt refactor riêng.
+- ~~Harness ingest và dọn dẹp có ba bản sao~~ (regression, spike, answering). **Đã gom 04/12** vào `eval/harness.py` ([report](eval-harness-refactor-20261204.md), K-133).
 - **Approval là lời xác nhận của người dùng, không phải giới hạn chi phí phía Google.** Pacing không kiểm soát được các client khác dùng chung project.
 
 ## Đợt B (cần xác nhận riêng)
