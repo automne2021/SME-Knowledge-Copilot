@@ -25,3 +25,8 @@ storage/
 Thumbs.db
 # Microsoft Word lock files created while reviewing source documents.
 ~$*.docx
+
+# Private interview prep and CVs (never commit)
+AI Builder - CV - *.pdf
+*CV*.pdf
+docs/interview-prep-cv.md
