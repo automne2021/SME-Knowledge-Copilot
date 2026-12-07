@@ -44,7 +44,7 @@ Theo yêu cầu người dùng ngày 02/11/2026, **mỗi phản hồi cuối ph�
 - **M1: 97,4% / 100%** (PLAN v1.32). Bước 00–10 và 13 xong; Bước 11 đạt 6/7; Bước 12 đạt 4/6. Phần còn lại (video demo, đóng góp cá nhân) do người dùng làm.
 - `main` chứa UI v2, quản lý phiên, logout thật, phân loại lỗi Gemini ([report](docs/ui-v2-20261113.md)). `release/m1` là bản chốt M1, không sửa.
 - Roadmap: 00, 01 (eval v2) và 03 xong; 02 (hybrid search) đạt 4/5, mặc định vẫn dense; so sánh câu trả lời dense/hybrid bị hoãn sau khi run dense 04/12 đứt vì Gemini 503 (K-132). **Việc tiếp theo: xem mục 4.8 [roadmap README](docs/roadmap/README.md).** Migration head `20261118_folders`.
-- Test (03/12): backend 441 (`main`), frontend 79 (20/11), eval full 522 (nhánh `refactor/eval-harness`, 04/12; `main` 517). Kết nối DB/Qdrant dùng `127.0.0.1`.
+- Test (03/12): backend 441 (`main`), frontend 79 (20/11), eval full 534 (nhánh `feat/02-retry-503`, 07/12; `main` 522). Kết nối DB/Qdrant dùng `127.0.0.1`.
 - Nhật ký các đợt trước: [docs/history/plan-log-m1.md](docs/history/plan-log-m1.md).
 
 ## Làm việc theo roadmap (dành cho Codex và các assistant)

@@ -35,7 +35,10 @@ def approval_for(plan, **change):
 def test_plan_counts_scored_questions_and_caps():
     plan = av.build_plan(HYBRID, DATASET, "test2")
     assert len(plan["question_ids"]) == 39 and len(plan["excluded_questions"]) == 4
-    assert plan["caps"] == {"generateContent": 78, "countTokens": 273}
+    # M1 bound (one repair per question) plus 5 run-wide overload retries per action.
+    assert plan["caps"] == {"generateContent": 83, "countTokens": 278}
+    assert plan["per_question_caps"] == {"generateContent": 3, "countTokens": 8}
+    assert plan["overload_retry"]["reason"] == "overloaded"
     assert plan["retrieval_mode"] == "hybrid" and plan["budget_usd"] == 0
     dense = av.build_plan(DENSE, DATASET, "dev2")
     assert len(dense["question_ids"]) == 25 and dense["retrieval_mode"] == "dense"
@@ -155,7 +158,7 @@ def test_compare_lists_only_differing_questions_and_sheet_is_write_once(tmp_path
 QUESTIONS = ["v2q008", "v2q041", "v2q049", "v2q054"]
 
 
-def live(tmp_path, provider, config=HYBRID):
+def live(tmp_path, provider, config=HYBRID, sleeps=None):
     plan = av.build_plan(config, DATASET, "dev2")
     return av.run(
         config,
@@ -170,6 +173,7 @@ def live(tmp_path, provider, config=HYBRID):
         check_frozen=False,
         question_ids=QUESTIONS,
         document_ids={"D09", "D11"},
+        retry_sleep=(sleeps.append if sleeps is not None else lambda seconds: None),
     )
 
 
@@ -221,3 +225,105 @@ def test_run_refuses_without_matching_approval(tmp_path):
             check_frozen=False,
         )
     assert not any(tmp_path.iterdir())  # nothing created before the gate
+
+
+# ---------------------------------------------------------------- overload retry (K-134)
+
+
+def overloaded():
+    return AppError(503, "model_unavailable", "fake overload", {"reason": "overloaded"})
+
+
+class Flaky:
+    """Raises the queued errors in order, then answers; counts every call."""
+
+    def __init__(self, *errors):
+        self.errors, self.calls = list(errors), []
+
+    def _call(self, name):
+        self.calls.append(name)
+        if self.errors:
+            raise self.errors.pop(0)
+        return "ok"
+
+    def generate(self, payload, deadline):
+        return self._call("generate")
+
+    def count_tokens(self, payload, deadline):
+        return self._call("count_tokens")
+
+
+def retry_state(**change):
+    return {"query_id": "q1", "question_left": 1, "run_left": 5, "log": []} | change
+
+
+def wrap(provider, state, sleeps, now=0.0):
+    return av.OverloadRetry(provider, state, sleep=sleeps.append, clock=lambda: now)
+
+
+@pytest.mark.parametrize("method", ["generate", "count_tokens"])
+def test_overload_is_retried_once_after_the_wait(method):
+    provider, state, sleeps = Flaky(overloaded()), retry_state(), []
+    assert getattr(wrap(provider, state, sleeps), method)({}, deadline=100.0) == "ok"
+    assert provider.calls == [method, method] and sleeps == [30]
+    assert (state["question_left"], state["run_left"]) == (0, 4)
+    assert state["log"] == [{"query_id": "q1", "method": method}]
+
+
+def test_second_overload_fails_without_a_third_call():
+    provider, state, sleeps = Flaky(overloaded(), overloaded()), retry_state(), []
+    with pytest.raises(AppError):
+        wrap(provider, state, sleeps).generate({}, deadline=100.0)
+    assert len(provider.calls) == 2 and sleeps == [30]
+
+
+@pytest.mark.parametrize(
+    "error,state,deadline",
+    [
+        # Quota, rejected and outage-without-reason are never retried.
+        (AppError(503, "model_unavailable", "q", {"reason": "quota"}), retry_state(), 100.0),
+        (AppError(503, "model_unavailable", "r", {"reason": "rejected"}), retry_state(), 100.0),
+        (AppError(503, "model_unavailable", "no reason"), retry_state(), 100.0),
+        (AppError(504, "model_timeout", "t"), retry_state(), 100.0),
+        # Allowance spent for the question or for the whole run.
+        (overloaded(), retry_state(question_left=0), 100.0),
+        (overloaded(), retry_state(run_left=0), 100.0),
+        # Not enough deadline left for the 30 s wait plus 20 s of work.
+        (overloaded(), retry_state(), 50.0),
+    ],
+)
+def test_overload_retry_refuses_other_errors_spent_allowance_and_tight_deadline(
+    error, state, deadline
+):
+    provider, sleeps = Flaky(error), []
+    with pytest.raises(AppError):
+        wrap(provider, state, sleeps).generate({}, deadline=deadline)
+    assert len(provider.calls) == 1 and sleeps == [] and state["log"] == []
+
+
+def test_live_run_recovers_from_one_overload_and_reserves_the_retry(tmp_path):
+    provider = FakeProvider([overloaded(), output("grounded", ["E1"])])
+    sleeps = []
+    out = live(tmp_path, provider, config=DENSE, sleeps=sleeps)
+    manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["status"] == "completed" and manifest["cleanup_completed"]
+    assert sleeps == [30] and len(manifest["overload_retries"]) == 1
+    # The retry went through the guard: one extra generateContent in the ledger.
+    assert manifest["ledger"]["total"]["generateContent"] == len(provider.calls)
+    assert len(provider.calls) == len(QUESTIONS) + 1
+    rows = [json.loads(x) for x in (out / "per_question.jsonl").open(encoding="utf-8")]
+    assert [r["overload_retries"] for r in rows] == [1, 0, 0, 0]
+    assert all(r["status"] == "completed" for r in rows)
+    assert "overload retries: 1" in (out / "summary.md").read_text(encoding="utf-8")
+
+
+def test_live_run_still_stops_when_the_retry_fails_too(tmp_path):
+    provider = FakeProvider([overloaded()])  # every generate call is overloaded
+    sleeps = []
+    out = live(tmp_path, provider, config=DENSE, sleeps=sleeps)
+    manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["status"] == "stopped_on_error" and manifest["cleanup_completed"]
+    assert manifest["stopped_after"] == QUESTIONS[0] and manifest["not_asked"] == QUESTIONS[1:]
+    assert sleeps == [30] and len(provider.calls) == 2
+    rows = [json.loads(x) for x in (out / "per_question.jsonl").open(encoding="utf-8")]
+    assert rows[0]["status"] == "failed" and rows[0]["overload_retries"] == 1

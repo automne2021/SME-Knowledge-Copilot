@@ -40,7 +40,7 @@ Không có câu nào từ chối nhầm.
 - **Giữ mặc định `dense`.** Câu hỏi "có đổi mặc định sang hybrid không" vẫn để mở.
 - **Tạm hoãn phần so sánh câu trả lời** theo lựa chọn của người dùng ngày 04/12, để làm việc khác trước.
 - **Khi chạy lại:** chạy đủ 39 câu cho dense, ngày khác chạy hybrid, mỗi lần một file approval mới cho ngày chạy. Run mới có ledger riêng; lần chạy này không được ghép vào.
-- **Có thể cân nhắc trước khi chạy lại** (đợt sửa code riêng, cần xác nhận): thử lại có giới hạn khi gặp riêng lỗi 503 overloaded, ví dụ 1 lần sau khoảng 30 s, vẫn tính vào ledger và trần. Mọi lỗi khác vẫn dừng ngay.
+- **Có thể cân nhắc trước khi chạy lại** (đợt sửa code riêng, cần xác nhận): thử lại có giới hạn khi gặp riêng lỗi 503 overloaded, ví dụ 1 lần sau khoảng 30 s, vẫn tính vào ledger và trần. Mọi lỗi khác vẫn dừng ngay. **Đã làm 07/12** ([report](answering-retry-20261207.md), K-134).
 
 ## Giá trị của lần chạy này
 

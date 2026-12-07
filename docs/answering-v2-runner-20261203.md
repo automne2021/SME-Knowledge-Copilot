@@ -34,7 +34,7 @@ Sửa runner đó sẽ đụng tới công cụ đã tạo ra số liệu M1, n�
   - Lệnh được ghi trước khi gửi; hết trần thì dừng và không hoàn lại.
   - Trần mỗi câu: 2 lần sinh câu trả lời, 7 lần đếm token.
 - **Pacing:** dùng lại `native_pacing` của M1 (12 request mỗi 61 s, cách nhau ít nhất 5,1 s).
-- **Dừng ở lỗi đầu tiên** để không đốt quota. Các câu chưa hỏi được liệt kê trong `not_asked`, không chấm. Run như vậy bị `compare` từ chối.
+- **Dừng ở lỗi đầu tiên** để không đốt quota. (Từ 07/12: lỗi quá tải được thử lại 1 lần, K-134; trần mỗi câu thành 3/8.) Các câu chưa hỏi được liệt kê trong `not_asked`, không chấm. Run như vậy bị `compare` từ chối.
 - **Dọn dẹp:** chat sessions, runs, messages, citations, tài liệu, user, workspace, collection và file. Sau đó trả lại cấu hình toàn cục.
 
 **Chấm tự động** (lỗi kỹ thuật tính 0, không bỏ khỏi mẫu số):

@@ -86,7 +86,7 @@ Mọi thay đổi runtime/dependencies/hạ tầng phải nằm trong phạm vi 
 - Mỗi tính năng có test cho cả trường hợp thành công và thất bại; chạy test và báo kết quả thật trước khi coi là xong.
 - Test DB chạy trên **PostgreSQL thật** (không SQLite) vì cần row locking và partial unique index.
 - Integration retrieval dùng Qdrant thật; unit test model dùng fake/stub có nhãn, real-model eval tách trong eval/.
-- Nghiệm thu M1: **AT-R01–23** (spec 15.4); P1 tương ứng AT-R24–26. Số test hiện tại (03/12/2026): backend 441 (`main`), frontend 79 (20/11); eval tooling (cần `PYTHONPATH=backend;.`) 522 trên nhánh `refactor/eval-harness` (04/12; `main` 517). Software tests không thay browser E2E hoặc human-quality/held-out acceptance.
+- Nghiệm thu M1: **AT-R01–23** (spec 15.4); P1 tương ứng AT-R24–26. Số test hiện tại (03/12/2026): backend 441 (`main`), frontend 79 (20/11); eval tooling (cần `PYTHONPATH=backend;.`) 534 trên nhánh `feat/02-retry-503` (07/12; `main` 522). Software tests không thay browser E2E hoặc human-quality/held-out acceptance.
 - `test_worker.py::test_heartbeat_runs_during_inference_without_document_lock` có thể chập chờn khi máy bận (đã ghi trong roadmap 00-T1); chạy lại riêng trước khi kết luận là lỗi thật.
 - Trước pytest, xác minh TEST_DATABASE_URL là DB test riêng trên endpoint được phép, khác DB development. Fixture hiện có tự tạo/migrate DB; không chạy với URL chưa kiểm tra.
 - Baseline bị chặn thì ghi đúng nguyên nhân và command, không coi kiểm tra chưa chạy là pass. Report raw outputs/config đủ tái lập theo spec 14 và eval/README.md.

@@ -213,7 +213,7 @@ $env:PYTHONPATH='backend;.'
   - Runner v2 mới nên dùng harness này. Runner M1 giữ bản sao riêng có chủ đích.
 - **Chấm câu trả lời v2** (`eval/answering_v2.py`, [report](../docs/answering-v2-runner-20261203.md)):
   - `plan` không gọi model và in `plan_sha256`.
-  - `run --approval <file>` chỉ chạy khi file approval khớp plan và xác nhận free tier/quota của ngày chạy. Mọi lệnh Gemini đi qua ledger một lần và pacing của M1; run dừng ở lỗi đầu tiên.
+  - `run --approval <file>` chỉ chạy khi file approval khớp plan và xác nhận free tier/quota của ngày chạy. Mọi lệnh Gemini đi qua ledger một lần và pacing của M1; run dừng ở lỗi đầu tiên, trừ lỗi quá tải (HTTP 5xx) được thử lại 1 lần mỗi câu, tối đa 5 lần mỗi run, lần thử lại cũng qua ledger ([report](../docs/answering-retry-20261207.md)).
   - `compare A B --sheet x.csv` xuất phiếu chấm cho các câu mà hai mode khác nhau.
   - Điểm tự động không chấm đúng/sai nội dung câu trả lời.
 - Config có `"mode": "hybrid"` (ví dụ `eval/configs/hybrid-e5-bm25-rrf60-c10-v2.json`) bật index BM25 cho collection tạm và đọc `rrf_k`, `candidate_k` từ config. Kết quả dev2 và test2 của 02-T4: [report](../docs/hybrid-eval-20261203.md).

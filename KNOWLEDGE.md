@@ -392,7 +392,7 @@ Mức học: **in đậm** = nên đọc chi tiết trong archive; thường = �
 | Worker, đồng thời | **K-005**, **K-038**, **K-049**, **K-052**, **K-064**, **K-070**, **K-071**, **K-116** |
 | Xóa, quyền riêng tư | **K-008**, **K-068**, **K-069** |
 | Auth, phân quyền | **K-015**, **K-039**, **K-040**, K-041, **K-078**, **K-115**, **K-116** |
-| Đánh giá | **K-007**, **K-022**, **K-023**, K-024, **K-025**, **K-027**, **K-047**, **K-058**, **K-066**, **K-067**, **K-086**, **K-087**, **K-088**, K-089, **K-090**, K-091, **K-092**, **K-093**, K-094, **K-095**, **K-096**, **K-097**, K-098, K-100, **K-130**, **K-131**, **K-132**, **K-133** |
+| Đánh giá | **K-007**, **K-022**, **K-023**, K-024, **K-025**, **K-027**, **K-047**, **K-058**, **K-066**, **K-067**, **K-086**, **K-087**, **K-088**, K-089, **K-090**, K-091, **K-092**, **K-093**, K-094, **K-095**, **K-096**, **K-097**, K-098, K-100, **K-130**, **K-131**, **K-132**, **K-133**, **K-134** |
 | Frontend, UX | K-076, K-077, **K-079**, **K-080**, **K-081**, K-082, **K-083**, **K-105** |
 | Vận hành, môi trường | K-013, K-014, K-016, K-017 *(lịch sử)*, K-018, **K-019**, K-020, K-021, K-028, **K-037**, **K-061**, **K-074**, K-075, K-084, K-085, **K-101**, **K-102**, K-104, **K-117** |
 | Model và chi phí | K-031, K-033, K-034, **K-095** |
@@ -759,3 +759,22 @@ Mỗi mục: **K-số — tiêu đề** · ngày · loại · 2–5 dòng (quy�
   - Test SQL cũ của ba runner không phải sửa.
 - **Kiến thức:** trước khi refactor code tạo số liệu, hãy chụp "hình dạng" đầu ra rồi so sau khi sửa. Chạy chụp hai lần trước khi sửa để biết trường nào vốn dao động; nếu không sẽ nhầm nhiễu thành lỗi do refactor.
 - **Xem lại khi:** thêm runner eval mới (dùng harness ngay); hoặc khi cần chạy lại runner M1 (lúc đó mới cân nhắc chuyển, kèm chứng minh số liệu).
+
+### K-134 — Runner chấm câu trả lời v2 thử lại 1 lần khi Gemini quá tải, vẫn qua ledger
+
+07/12/2026 · evaluation, vận hành model · đã triển khai, không gọi Gemini. [Report](docs/answering-retry-20261207.md).
+- **Bối cảnh:** run dense ngày 04/12 mất cả 168 request vì một lỗi 503 overloaded ở câu 21/39 (K-132). Chính sách "dừng ở lỗi đầu tiên" (K-131) an toàn cho quota nhưng làm run dài dễ đứt vì lỗi tạm thời.
+- **Chọn:** lớp `OverloadRetry` trong `eval/answering_v2.py`, bọc **ngoài** `GuardedProvider`.
+  - Chỉ thử lại lỗi `model_unavailable` có `reason: overloaded` (HTTP 5xx).
+  - Tối đa 1 lần mỗi câu, 5 lần mỗi run, chờ 30 s, và chỉ khi deadline còn hơn 30 + 20 s.
+  - Quota (429), bị từ chối, mạng, timeout, ledger, output sai vẫn dừng ngay.
+  - Trần mỗi câu 2/7 → 3/8; trần run test2 78/273 → 83/278. Chính sách nằm trong plan nên `plan_sha256` đổi.
+- **Vì sao bọc ngoài guard:** thứ tự wrapper quyết định lần gọi lại có bị ghi sổ hay không. Retry ngoài guard thì mỗi lần thử đều được ghi ledger trước khi gửi và đi qua pacing; retry trong guard thì lần thử thứ hai lọt khỏi ledger.
+- **Vì sao chỉ 503, không 429:** 429 là hết quota; chờ 30 s không giải quyết, thử lại chỉ tốn thêm. 503 là quá tải tạm thời, thường hết sau vài chục giây.
+- **Phương án chưa chọn:**
+  - **Chạy tiếp từ `not_asked`:** tiết kiệm hơn nhưng phá nguyên tắc "một plan, một run, một ledger" và phải ghép hai run.
+  - **Thử lại nhiều lần có backoff mũ:** tốn quota và thời gian; mỗi câu đã bị giới hạn bởi deadline 150 s.
+  - **Thêm retry vào API chat cho người dùng thật:** đã quyết định không tự retry (K-105); người dùng thấy lỗi và tự gửi lại.
+- **Không đổi:** `GuardedProvider`, `RequestLedger` và `request_bound` của M1; API chat.
+- **Kiểm chứng:** 10 test đơn vị cho điều kiện thử lại; 2 test chạy thật (quá tải rồi thành công, quá tải liên tục). Test cũ "lỗi không có reason phải dừng run" vẫn đạt.
+- **Xem lại khi:** chạy lại dense và hybrid trên test2; nếu 5 lượt của run hết, đó là dấu hiệu Google quá tải kéo dài, nên đổi ngày chạy chứ không tăng giới hạn.

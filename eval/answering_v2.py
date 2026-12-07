@@ -11,8 +11,8 @@ reserved in a one-shot SQLite ledger (fail closed) and paced like the M1 held-ou
 Automatic scores only: status match, abstention, citation validity and gold coverage.
 Answer correctness needs the human sheet written by `compare`.
 
-The ingest/cleanup harness mirrors eval/regression.py on purpose; this is its third copy, so a
-shared harness is the next refactor (K-131).
+A temporary Gemini overload (HTTP 5xx) gets one bounded retry per question (K-134); every other
+failure still stops the run at once. Ingest and cleanup come from eval/harness.py (K-133).
 """
 
 from __future__ import annotations
@@ -38,6 +38,15 @@ ROOT = rg.ROOT
 REPORTS = ROOT / "eval/reports"
 TOP_K = 5
 ANSWERED = {"grounded", "partial"}
+# Bounded retry for a temporary overload only (K-134). Part of the plan, so changing it
+# changes plan_sha256 and needs a new approval.
+OVERLOAD_RETRY = {
+    "reason": "overloaded",  # app.services.gemini: HTTP 5xx; 429 is "quota" and never retried
+    "per_question": 1,
+    "per_run": 5,
+    "wait_seconds": 30,
+    "min_remaining_seconds": 20,  # left on the query deadline after the wait
+}
 
 # ---------------------------------------------------------------- plan and approval
 
@@ -57,8 +66,9 @@ def build_plan(config_path: Path, dataset: Path, split: str) -> dict:
     config = load_config(config_path)
     snapshot = rg.load_snapshot(dataset)
     questions, excluded = rg.select_questions(snapshot["questions"], snapshot["manifest"], split)
-    caps = request_bound(len(questions), TOP_K)
-    # Expected: one generation and top_k+2 token counts per question; caps allow one repair.
+    caps = request_caps(len(questions))
+    # Expected: one generation and top_k+2 token counts per question; caps allow one repair
+    # and the overload retries.
     expected_requests = len(questions) * (1 + TOP_K + 2)
     minutes = expected_requests * POLICY["window_seconds"] / POLICY["max_requests"] / 60
     return {
@@ -73,12 +83,65 @@ def build_plan(config_path: Path, dataset: Path, split: str) -> dict:
         "llm_model": config["llm_model"],
         "prompt_version": config["prompt_version"],
         "caps": caps,
-        "per_question_caps": {"generateContent": 2, "countTokens": TOP_K + 2},
+        "per_question_caps": {
+            "generateContent": 2 + OVERLOAD_RETRY["per_question"],
+            "countTokens": TOP_K + 2 + OVERLOAD_RETRY["per_question"],
+        },
+        "overload_retry": OVERLOAD_RETRY,
         "expected_requests": expected_requests,
         "estimated_minutes_at_pacing": round(minutes, 1),
         "pacing": POLICY,
         "budget_usd": 0,
     }
+
+
+def request_caps(question_count: int) -> dict:
+    """M1 bound (one repair per question) plus the run-wide overload retry allowance."""
+    caps = request_bound(question_count, TOP_K)
+    return {action: value + OVERLOAD_RETRY["per_run"] for action, value in caps.items()}
+
+
+class OverloadRetry:
+    """Retry one provider call once when Gemini reports a temporary overload.
+
+    Wraps the guarded provider, so the retry is itself reserved in the ledger before it is
+    sent and goes through the same pacing. Quota (429), rejected, network, timeout, ledger
+    and invalid-output errors still fail at once; so does an overload when the question or
+    run allowance is spent, or when the query deadline has no room left for the wait.
+    ``state`` is the runner's per-question dict: query_id, question_left, run_left, log.
+    """
+
+    def __init__(self, provider, state: dict, *, sleep=time.sleep, clock=time.monotonic):
+        self.provider, self.state, self.sleep, self.clock = provider, state, sleep, clock
+
+    def count_tokens(self, payload, deadline):
+        return self._call("count_tokens", payload, deadline)
+
+    def generate(self, payload, deadline):
+        return self._call("generate", payload, deadline)
+
+    def _call(self, method, payload, deadline):
+        try:
+            return getattr(self.provider, method)(payload, deadline)
+        except Exception as exc:
+            if not self._may_retry(exc, deadline):
+                raise
+            self.state["question_left"] -= 1
+            self.state["run_left"] -= 1
+            self.state["log"].append({"query_id": self.state["query_id"], "method": method})
+            self.sleep(OVERLOAD_RETRY["wait_seconds"])
+            return getattr(self.provider, method)(payload, deadline)
+
+    def _may_retry(self, exc, deadline) -> bool:
+        reason = (getattr(exc, "details", None) or {}).get("reason")
+        room = OVERLOAD_RETRY["wait_seconds"] + OVERLOAD_RETRY["min_remaining_seconds"]
+        return (
+            getattr(exc, "code", None) == "model_unavailable"
+            and reason == OVERLOAD_RETRY["reason"]
+            and self.state["question_left"] > 0
+            and self.state["run_left"] > 0
+            and deadline - self.clock() > room
+        )
 
 
 def check_approval(approval: dict, plan: dict) -> None:
@@ -185,6 +248,7 @@ def summary_markdown(manifest: dict, metrics: dict) -> str:
         f"- Split `{manifest['split']}` · mode `{manifest['retrieval_mode']}` · provider "
         f"`{manifest['provider_kind']}` · status {manifest['status']}",
         f"- Requests used: {json.dumps(manifest.get('ledger', {}).get('total', {}))} "
+        f"· overload retries: {len(manifest.get('overload_retries', []))} "
         f"· human review: {manifest['human_review']}",
         "",
         "| Slice | Câu | Có đáp án | Status khớp | Từ chối đúng | Từ chối sai | Citation hợp lệ "
@@ -233,6 +297,7 @@ def run(
     check_frozen=True,
     question_ids=None,
     document_ids=None,
+    retry_sleep=time.sleep,
 ) -> Path:
     from app.core.config import get_settings
     from app.services.answering import PROMPT_VERSION
@@ -281,7 +346,7 @@ def run(
         grant = {
             "scope_id": run_id,
             "protocol_sha256": fingerprint(plan),
-            "total": request_bound(len(questions), TOP_K),
+            "total": request_caps(len(questions)),
             "batches": {q["id"]: plan["per_question_caps"] for q in questions},
         }
         ledger = RequestLedger.create(output / "requests.sqlite", grant)
@@ -316,7 +381,12 @@ def run(
                 "Index profile differs from the frozen retrieval config",
             )
         rows = []
-        current = {"query_id": None}
+        current = {
+            "query_id": None,
+            "question_left": 0,
+            "run_left": OVERLOAD_RETRY["per_run"],
+            "log": [],
+        }
         try:
             workspace = harness.SyntheticWorkspace(
                 settings,
@@ -326,12 +396,17 @@ def run(
                 username_prefix="av.",
             )
             with workspace as ws:
-                # Every provider call is reserved against the current question before transport.
-                ws.app.state.provider_factory = lambda scoped: GuardedProvider(
-                    lambda: provider_factory(scoped),
-                    ledger,
-                    current["query_id"],
-                    current["query_id"],
+                # Every provider call, retries included, is reserved against the current
+                # question before transport: the retry wraps the guard, never the reverse.
+                ws.app.state.provider_factory = lambda scoped: OverloadRetry(
+                    GuardedProvider(
+                        lambda: provider_factory(scoped),
+                        ledger,
+                        current["query_id"],
+                        current["query_id"],
+                    ),
+                    current,
+                    sleep=retry_sleep,
                 )
                 with ws.client() as client:
                     auth = ws.login(client)
@@ -350,7 +425,11 @@ def run(
                         for question in questions:
                             groups = question_groups(question, mapped[question["id"]], loaded)
                             current["query_id"] = question["id"]
+                            current["question_left"] = OVERLOAD_RETRY["per_question"]
                             row = ask(client, auth, question, groups, mode, loaded)
+                            row["overload_retries"] = sum(
+                                entry["query_id"] == question["id"] for entry in current["log"]
+                            )
                             rows.append(row)
                             if row["status"] != "completed":
                                 # Like M1: stop at the first failure (quota/provider errors must
@@ -367,6 +446,7 @@ def run(
             raise
         finally:
             rg_report["ledger"] = ledger.snapshot()
+            rg_report["overload_retries"] = current["log"]
             rg_report["run_seconds"] = round(time.perf_counter() - started_run, 3)
             write_json(output / "manifest.json", rg_report)
             (output / "per_question.jsonl").write_text(
