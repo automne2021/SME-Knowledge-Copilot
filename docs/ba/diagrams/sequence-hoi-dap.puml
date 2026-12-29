@@ -1,50 +1,63 @@
 @startuml sequence-hoi-dap
 skinparam shadowing false
 skinparam defaultFontName Arial
-skinparam responseMessageBelowArrow true
 title UC-02: Hỏi đáp có trích dẫn
 
 actor "Nhân viên" as NV
 participant "Giao diện web" as UI
 participant "API" as API
 database "PostgreSQL" as PG
-participant "E5" as E5
-database "Qdrant" as QD
+participant "E5 + Qdrant" as QD
 participant "Gemini" as LLM
 
 NV -> UI : Nhập câu hỏi
 UI -> API : Gửi câu hỏi (session, mã yêu cầu)
 API -> PG : Kiểm tra chủ phiên, tạo lượt hỏi
-alt Phiên đang có câu hỏi khác chạy
+break Phiên đang có câu hỏi khác chạy
   API --> UI : 409 session_busy
-else Được nhận
-  API -> PG : Lấy tài liệu đang sẵn sàng trong phạm vi
-  API -> E5 : Tạo vector câu hỏi
-  API -> QD : Tìm 20 đoạn gần nhất
-  QD --> API : ID và điểm
-  API -> PG : Kiểm tra lại quyền, trạng thái, phiên bản
-  PG --> API : Tối đa 5 đoạn hợp lệ
-  alt Không còn đoạn nào
-    API -> PG : Lưu «chưa đủ bằng chứng»
-    API --> UI : insufficient_evidence
-  else Có bằng chứng
-    API -> LLM : Đếm token để chọn đoạn vừa ngân sách
-    API -> LLM : Câu hỏi + bằng chứng E1..En
-    alt Gemini lỗi hoặc quá hạn
-      LLM --> API : 429, 5xx hoặc quá 60 giây
-      API --> UI : Lỗi kỹ thuật kèm lý do
-    else Có phản hồi
-      LLM --> API : JSON từng ý + ID bằng chứng
-      API -> API : Kiểm tra cấu trúc và ID
-      opt Không hợp lệ (tối đa một lần)
-        API -> LLM : Yêu cầu tạo lại, cùng bằng chứng
-        LLM --> API : JSON mới
-        note right of API : Vẫn sai: trả 502,\nkhông công bố câu trả lời
-      end
-      API -> PG : Kiểm tra nguồn lần cuối, lưu câu trả lời và trích dẫn
-      API --> UI : Câu trả lời + trích dẫn do backend dựng
-      UI --> NV : Hiển thị, nhãn AI-generated
-    end
-  end
+end
+
+API -> PG : Lấy tài liệu đang sẵn sàng trong phạm vi
+API -> QD : Tạo vector câu hỏi, tìm 20 đoạn gần nhất
+break Tìm kiếm lỗi
+  API -> PG : Ghi lượt hỏi thất bại
+  API --> UI : 503 retrieval_unavailable
+end
+QD --> API : ID và điểm
+API -> PG : Kiểm tra lại quyền, trạng thái, phiên bản
+PG --> API : Tối đa 5 đoạn hợp lệ
+break Không còn đoạn nào
+  API -> PG : Lưu «chưa đủ bằng chứng»
+  API --> UI : insufficient_evidence
+end
+
+API -> LLM : Đếm token để chọn đoạn vừa ngân sách
+API -> LLM : Câu hỏi + bằng chứng E1..En
+break Gemini lỗi hoặc quá hạn
+  LLM --> API : 429, 5xx hoặc quá 60 giây
+  API -> PG : Ghi lượt hỏi thất bại
+  API --> UI : 503 hoặc 504 kèm lý do
+end
+LLM --> API : JSON từng ý + ID bằng chứng
+API -> API : Kiểm tra cấu trúc và ID
+opt Chưa hợp lệ
+  API -> LLM : Yêu cầu tạo lại một lần, cùng bằng chứng
+  LLM --> API : JSON mới
+  API -> API : Kiểm tra lại
+end
+
+break Tạo lại mà vẫn chưa hợp lệ
+  API -> PG : Ghi lượt hỏi thất bại
+  API --> UI : 502 invalid_model_output, không có câu trả lời
+end
+
+API -> PG : Khóa và kiểm tra lại nguồn đã dùng
+alt Nguồn đã đổi hoặc bị xóa trong lúc chờ
+  API -> PG : Ghi lượt hỏi thất bại
+  API --> UI : 409 source_changed, không có câu trả lời
+else Hợp lệ
+  API -> PG : Lưu câu trả lời và trích dẫn do backend dựng
+  API --> UI : Câu trả lời + trích dẫn
+  UI --> NV : Hiển thị, nhãn AI-generated
 end
 @enduml

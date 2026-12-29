@@ -113,7 +113,7 @@ Việc cần làm tiếp:
 | Lý do hỏi lại chủ yếu là không thấy file | A2 sai | Ưu tiên tìm và sắp xếp tài liệu |
 | Đa số không mở nguồn ở T4 mà vẫn chắc 4–5 | A3 sai, rủi ro tin quá mức | Làm nổi bật cảnh báo mâu thuẫn |
 | Có người coi T5 là sản phẩm hỏng | A4 yếu | Sửa câu từ chối, gợi ý bước tiếp theo |
-| Copilot chậm hơn tự tìm, hoặc nhiều người than phiền khi chờ | A5 yếu | Ưu tiên hiện tiến độ ([roadmap 05](../roadmap/05-streaming-progress.md)) |
+| Thời gian trung vị không giảm được 30% so với tự tìm, hoặc nhiều người than phiền khi chờ | A5 yếu, KR2 không đạt | Ưu tiên hiện tiến độ ([roadmap 05](../roadmap/05-streaming-progress.md)) |
 
 - Ngưỡng ở trên là đề xuất, chốt trước buổi đầu tiên và không đổi giữa chừng.
 - Báo cáo bằng số người, ví dụ "6/8 người". Không đổi sang phần trăm hay suy ra cho cả thị trường.

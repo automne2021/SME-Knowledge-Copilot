@@ -396,7 +396,7 @@ Mức học: **in đậm** = nên đọc chi tiết trong archive; thường = �
 | Frontend, UX | K-076, K-077, **K-079**, **K-080**, **K-081**, K-082, **K-083**, **K-105** |
 | Vận hành, môi trường | K-013, K-014, K-016, K-017 *(lịch sử)*, K-018, **K-019**, K-020, K-021, K-028, **K-037**, **K-061**, **K-074**, K-075, K-084, K-085, **K-101**, **K-102**, K-104, **K-117** |
 | Model và chi phí | K-031, K-033, K-034, **K-095** |
-| Quy trình, tiến độ | K-010, K-011, K-012, K-026, K-032 *(lịch sử)*, K-036, K-042 *(lịch sử)*, K-048 *(lịch sử)*, K-053, K-054, K-060 *(lịch sử)*, K-072 *(lịch sử)*, K-073 *(lịch sử)*, K-103, **K-135** |
+| Quy trình, tiến độ | K-010, K-011, K-012, K-026, K-032 *(lịch sử)*, K-036, K-042 *(lịch sử)*, K-048 *(lịch sử)*, K-053, K-054, K-060 *(lịch sử)*, K-072 *(lịch sử)*, K-073 *(lịch sử)*, K-103, **K-135**, **K-137** |
 
 ---
 
@@ -810,3 +810,17 @@ Mỗi mục: **K-số — tiêu đề** · ngày · loại · 2–5 dòng (quy�
   - Trước khi tốn quota, chạy thử cả run với provider giả. Lần này mất 86 giây.
   - Trên Windows, script dùng `LocalEmbedder` phải có `if __name__ == "__main__"`. Thiếu dòng đó, tiến trình con chạy lại cả script và lỗi hiện ra thành `embedding_timeout`.
 - **Xem lại khi:** đổi số lượt thử lại hoặc cách chia lô.
+
+### K-137 — Sửa tài liệu BA theo góp ý: thêm NFR và rủi ro AI, sửa nghĩa của sơ đồ
+
+29/12/2026 · phân tích nghiệp vụ, sửa lỗi · theo góp ý của người dùng sau khi đọc bản đầu (K-135).
+- **Lỗ hổng lớn nhất:** bản đầu chỉ truy vết yêu cầu chức năng. Đã thêm [nfr.md](docs/ba/nfr.md) với 12 NFR (6 đạt, 6 một phần, ghi rõ chỗ thiếu), 6 rủi ro riêng của AI, và US-11 cho prompt injection (AT-R14).
+- **Sơ đồ đúng cú pháp nhưng sai nghĩa,** công cụ lint không bắt được:
+  - Sequence: ghi chú nói trả 502 nhưng luồng vẫn chạy tới bước lưu. Sửa bằng khung `break` cho từng lỗi, thêm 409 `source_changed`.
+  - BPMN: đồng hồ "chờ quá lâu" gắn vào việc của người phụ trách, trong khi người chờ là nhân viên. Chuyển vào bước "Chờ trả lời" của nhân viên; người phụ trách thành một bên riêng, trao đổi bằng message flow.
+  - BPMN: báo lỗi là ngõ cụt. Thêm lựa chọn thử lại hoặc hỏi người, và lỗi ở bước tìm kiếm.
+- **Người phụ trách là pool riêng dù cùng công ty:** quy ước thường gặp là cùng tổ chức thì dùng lane. Ở đây nhân viên không điều khiển được khi nào họ trả lời, và điều cần thể hiện là sự chờ đợi.
+- **Nhất quán giữa các file:** ưu tiên trong PRD và story từng lệch nhau. Đã kiểm bằng script: mọi kịch bản có When và Then, ưu tiên khớp, AT-R01–23 đều được truy vết, test được dẫn đều tồn tại.
+- **Tiếng Anh:** chỉ một trang tóm tắt [docs/ba/README.md](docs/ba/README.md), không dịch cả bộ, để không phải sửa hai nơi.
+- **Bài học:** với sơ đồ, hãy đi theo từng nhánh lỗi và hỏi "sau đó chuyện gì xảy ra, ai đang làm việc này". Lint và mô phỏng không trả lời được hai câu đó.
+- **Xem lại khi:** có người dùng thử, hoặc khi một NFR "một phần" được bổ sung bằng chứng.

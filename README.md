@@ -100,7 +100,7 @@ cd frontend; npm.cmd run test
 
 - Chưa đọc được PDF scan (chưa có OCR) và bảng hoặc bố cục phức tạp.
 - Mỗi câu hỏi được trả lời độc lập; hệ thống chưa hiểu câu hỏi nối tiếp theo ngữ cảnh.
-- Chỉ dùng dense retrieval; chưa có hybrid search hay reranker.
+- Mặc định dùng dense retrieval. Hybrid (BM25 + dense) đã có nhưng chưa bật mặc định, vì tăng Recall@5 mà giảm Recall@1 ([số đo](docs/hybrid-eval-20261203.md)); chưa có reranker.
 - Worker và API chỉ được kiểm chứng trên Windows; chưa có Docker image chạy được RAG trên Linux.
 - Một workspace demo, đăng nhập bằng tài khoản seed; chưa có SSO hay multi-tenant thật.
 - Trích dẫn đúng ID chưa đảm bảo ý trả lời đúng nghĩa; RAG giảm nhưng không loại bỏ hoàn toàn việc model trả lời sai.
@@ -109,7 +109,7 @@ cd frontend; npm.cmd run test
 
 Kế hoạch chi tiết từng tính năng ở [docs/roadmap/](docs/roadmap/README.md). Các hướng chính:
 
-- Hybrid search (BM25 + dense) và reranker, đo trước/sau trên cùng bộ dữ liệu.
+- So sánh chất lượng câu trả lời giữa dense và hybrid để chọn mặc định; thử reranker.
 - Hỏi nối tiếp có retrieval lại theo ngữ cảnh.
 - Cập nhật phiên bản tài liệu và reindex không gián đoạn.
 - Docker image Linux cho API và worker.
@@ -117,6 +117,7 @@ Kế hoạch chi tiết từng tính năng ở [docs/roadmap/](docs/roadmap/READ
 
 ## Tài liệu thêm
 
+- [Phân tích nghiệp vụ](docs/ba/README.md) (*business analysis, English overview*): PRD, user story có tiêu chí Gherkin, yêu cầu phi chức năng và rủi ro AI, BPMN/UML, bảng truy vết.
 - [Spec RAG v2.1](SME_Knowledge_Copilot_RAG_Specification.md): yêu cầu, bất biến nghiệp vụ, tiêu chí nghiệm thu.
 - [PLAN](PLAN.md): kế hoạch và tiến độ từng bước.
 - [KNOWLEDGE](KNOWLEDGE.md): kiến thức theo chủ đề, lý do các lựa chọn kỹ thuật và đánh đổi.

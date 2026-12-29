@@ -27,8 +27,9 @@ Phiên bản 1.0 · Mã FR, UC, AT-R lấy từ [spec](../../SME_Knowledge_Copil
 | N1, N5 | UC-02 | US-08 | FR-11 | AT-R09 | `test_folder_scope_intersection_and_move_between_queries`, `test_empty_or_nonready_folder_abstains_without_inference` |
 | N3 | UC-02 | US-09 | FR-05, 26 | AT-R15 | `test_provider_failure_reason_reaches_client_and_replay`, `test_technical_failure_is_not_empty_success`, `test_hung_provider_call_times_out_at_the_call_bound` |
 | N6 | UC-05, UC-06 | US-10 | FR-12, 13, 23–25 | AT-R10, 21, 22; một phần AT-R25 | `test_compare_lists_improved_and_regressed_questions`, `test_compare_refuses_different_dataset_or_split`, `test_technical_failure_scores_zero_not_dropped` |
+| N2, N5 | UC-02 | US-11 | FR-16, NFR-04, NFR-12 | AT-R14 | `test_adversarial_document_remains_inert_data`, `test_plaintext_source_is_literal_and_inactive_chunk_unavailable` |
 
-Test nằm trong `backend/tests/` và `eval/tests/`. Kết quả nghiệm thu AT-R01–23: [report](../final-acceptance-20261112.md).
+Yêu cầu phi chức năng được truy vết riêng ở [nfr.md](nfr.md). Test nằm trong `backend/tests/` và `eval/tests/`. Kết quả nghiệm thu AT-R01–23: [report](../final-acceptance-20261112.md).
 
 ## Chỗ còn hở
 

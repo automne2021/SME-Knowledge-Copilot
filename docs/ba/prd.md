@@ -2,7 +2,7 @@
 
 Phiên bản 1.0 · Nhân, Vy
 
-Tài liệu liên quan: [user story](user-stories.md) · [bảng truy vết](traceability.md) · [sơ đồ](diagrams/README.md) · [kế hoạch phỏng vấn](interview-plan.md) · [spec kỹ thuật](../../SME_Knowledge_Copilot_RAG_Specification.md)
+Tài liệu liên quan: [user story](user-stories.md) · [bảng truy vết](traceability.md) · [yêu cầu phi chức năng và rủi ro AI](nfr.md) · [sơ đồ](diagrams/README.md) · [kế hoạch phỏng vấn](interview-plan.md) · [spec kỹ thuật](../../SME_Knowledge_Copilot_RAG_Specification.md)
 
 ## 1. Tóm tắt
 
@@ -22,9 +22,9 @@ Nhân viên tự tìm được quy định đúng và tự kiểm chứng đư�
 |---|---|---|
 | **KR3 (chỉ số chính).** Câu trả lời đúng và trích dẫn đúng trên bộ câu hỏi giữ riêng | 29/30 câu, 36/36 trích dẫn | Không thấp hơn khi thay đổi hệ thống |
 | KR1. Người dùng hoàn thành đúng việc tra cứu được giao trong buổi thử | Chưa đo, cần người dùng thử | Từ 4/5 việc trở lên, ở đa số người tham gia |
-| KR2. Thời gian tìm một quy định so với tự tìm trong thư mục | Chưa đo, cần người dùng thử | Nhanh hơn, tính cả thời gian chờ AI |
+| KR2. Thời gian tìm một quy định so với tự tìm trong thư mục | Chưa đo, cần người dùng thử | Thời gian trung vị giảm ít nhất 30%, tính cả thời gian chờ AI |
 
-KR3 đo trên 10 tài liệu giả lập ([README](../../README.md)). Cách đo KR1 và KR2 có trong [kế hoạch dùng thử](interview-plan.md), chưa thực hiện.
+KR3 đo trên 10 tài liệu giả lập ([README](../../README.md)). Cách đo KR1 và KR2 có trong [kế hoạch dùng thử](interview-plan.md), chưa thực hiện. Ngưỡng 4/5 và 30% là đề xuất, chốt trước buổi đo đầu tiên.
 
 ## 4. Người dùng
 
@@ -61,19 +61,22 @@ KR3 đo trên 10 tài liệu giả lập ([README](../../README.md)). Cách đo 
 
 Luồng chính: [sơ đồ TO-BE](diagrams/bpmn-to-be.svg).
 
-**Tính năng bắt buộc**
+**Tính năng của bản đầu**
 
-| Tính năng | Nội dung | Story |
-|---|---|---|
-| Nạp tài liệu | PDF có chữ, DOCX, TXT, MD; xử lý nền, thấy trạng thái | US-01, US-02 |
-| Hỏi đáp có trích dẫn | Mỗi ý gắn với đoạn nguồn | US-03 |
-| Từ chối đúng lúc | Nói rõ khi thiếu căn cứ hoặc tài liệu mâu thuẫn | US-04 |
-| Xem nguồn | Mở đúng đoạn đã dùng | US-05 |
-| Xóa an toàn | Ngừng dùng ngay khi xóa | US-06 |
-| Riêng tư | Lịch sử hỏi chỉ chủ nhân xem được | US-07 |
-| Giới hạn phạm vi | Hỏi trong thư mục hoặc tài liệu đã chọn | US-08 |
-| Báo lỗi rõ | Lỗi AI không bị nói thành "không có thông tin" | US-09 |
-| Đo chất lượng | So sánh các cấu hình trên cùng bộ câu hỏi | US-10 |
+| Tính năng | Nội dung | Story | Ưu tiên |
+|---|---|---|---|
+| Nạp tài liệu | PDF có chữ, DOCX, TXT, MD; xử lý nền, thấy trạng thái | US-01, US-02 | Must |
+| Hỏi đáp có trích dẫn | Mỗi ý gắn với đoạn nguồn | US-03 | Must |
+| Từ chối đúng lúc | Nói rõ khi thiếu căn cứ hoặc tài liệu mâu thuẫn | US-04 | Must |
+| Xem nguồn | Mở đúng đoạn đã dùng | US-05 | Must |
+| Xóa an toàn | Ngừng dùng ngay khi xóa | US-06 | Must |
+| Riêng tư | Lịch sử hỏi chỉ chủ nhân xem được | US-07 | Must |
+| Báo lỗi rõ | Lỗi AI không bị nói thành "không có thông tin" | US-09 | Must |
+| Không bị tài liệu điều khiển | Chỉ dẫn cài trong tài liệu không đổi được cách AI trả lời | US-11 | Must |
+| Giới hạn phạm vi | Hỏi trong thư mục hoặc tài liệu đã chọn | US-08 | Should |
+| Đo chất lượng | So sánh các cấu hình trên cùng bộ câu hỏi | US-10 | Should |
+
+Yêu cầu về bảo mật, tốc độ, quyền riêng tư và rủi ro riêng của AI: [nfr.md](nfr.md).
 
 ### Giả định và câu hỏi mở
 

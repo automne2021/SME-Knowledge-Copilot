@@ -2,6 +2,9 @@
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn">
   <bpmn:collaboration id="Collaboration_1">
     <bpmn:participant id="Participant_1" name="Tra cứu quy định (AS-IS)" processRef="Process_1" />
+    <bpmn:participant id="Pool_pt" name="Người phụ trách tài liệu" />
+    <bpmn:messageFlow id="Msg_r1" name="Câu hỏi" sourceRef="t3" targetRef="Pool_pt" />
+    <bpmn:messageFlow id="Msg_r2" name="Trả lời" sourceRef="Pool_pt" targetRef="t4" />
   </bpmn:collaboration>
   <bpmn:process id="Process_1" isExecutable="false">
     <bpmn:laneSet id="LaneSet_1">
@@ -13,8 +16,6 @@
         <bpmn:flowNodeRef>g2</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>e1</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>t3</bpmn:flowNodeRef>
-      </bpmn:lane>
-      <bpmn:lane id="Lane_pt" name="Người phụ trách">
         <bpmn:flowNodeRef>t4</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>e2</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>e3</bpmn:flowNodeRef>
@@ -45,23 +46,23 @@
     <bpmn:endEvent id="e1" name="Đã tự tìm được">
       <bpmn:incoming>Flow_6</bpmn:incoming>
     </bpmn:endEvent>
-    <bpmn:userTask id="t3" name="Nhắn hỏi người phụ trách">
+    <bpmn:sendTask id="t3" name="Nhắn hỏi người phụ trách">
       <bpmn:incoming>Flow_4</bpmn:incoming>
       <bpmn:incoming>Flow_7</bpmn:incoming>
       <bpmn:outgoing>Flow_8</bpmn:outgoing>
-    </bpmn:userTask>
-    <bpmn:userTask id="t4" name="Tra lại tài liệu và trả lời">
+    </bpmn:sendTask>
+    <bpmn:receiveTask id="t4" name="Chờ trả lời">
       <bpmn:incoming>Flow_8</bpmn:incoming>
       <bpmn:outgoing>Flow_9</bpmn:outgoing>
-    </bpmn:userTask>
+    </bpmn:receiveTask>
     <bpmn:boundaryEvent id="b1" name="Chờ quá lâu" attachedToRef="t4" cancelActivity="true">
       <bpmn:outgoing>Flow_10</bpmn:outgoing>
       <bpmn:timerEventDefinition id="b1_def" />
     </bpmn:boundaryEvent>
-    <bpmn:endEvent id="e2" name="Đã giải đáp">
+    <bpmn:endEvent id="e2" name="Đã được giải đáp">
       <bpmn:incoming>Flow_9</bpmn:incoming>
     </bpmn:endEvent>
-    <bpmn:endEvent id="e3" name="Chưa giải đáp">
+    <bpmn:endEvent id="e3" name="Chưa có câu trả lời">
       <bpmn:incoming>Flow_10</bpmn:incoming>
     </bpmn:endEvent>
     <bpmn:sequenceFlow id="Flow_1" sourceRef="s" targetRef="t1" />
@@ -78,13 +79,13 @@
   <bpmndi:BPMNDiagram id="Diagram_1">
     <bpmndi:BPMNPlane id="Plane_1" bpmnElement="Collaboration_1">
       <bpmndi:BPMNShape id="Participant_1_di" bpmnElement="Participant_1" isHorizontal="true">
-        <dc:Bounds x="0" y="0" width="1510" height="520" />
+        <dc:Bounds x="0" y="0" width="1510" height="360" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Pool_pt_di" bpmnElement="Pool_pt" isHorizontal="true">
+        <dc:Bounds x="0" y="430" width="1510" height="60" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Lane_nv_di" bpmnElement="Lane_nv" isHorizontal="true">
-        <dc:Bounds x="30" y="0" width="1480" height="260" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Lane_pt_di" bpmnElement="Lane_pt" isHorizontal="true">
-        <dc:Bounds x="30" y="260" width="1480" height="260" />
+        <dc:Bounds x="30" y="0" width="1480" height="360" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="s_di" bpmnElement="s">
         <dc:Bounds x="157" y="62" width="36" height="36" />
@@ -120,24 +121,24 @@
         <dc:Bounds x="970" y="145" width="110" height="70" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="t4_di" bpmnElement="t4">
-        <dc:Bounds x="1140" y="305" width="110" height="70" />
+        <dc:Bounds x="1140" y="145" width="110" height="70" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="b1_di" bpmnElement="b1">
-        <dc:Bounds x="1160" y="357" width="36" height="36" />
+        <dc:Bounds x="1160" y="197" width="36" height="36" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="1135" y="397" width="86" height="27" />
+          <dc:Bounds x="1135" y="237" width="86" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="e2_di" bpmnElement="e2">
-        <dc:Bounds x="1347" y="322" width="36" height="36" />
+        <dc:Bounds x="1347" y="162" width="36" height="36" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="1322" y="362" width="86" height="27" />
+          <dc:Bounds x="1322" y="202" width="86" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="e3_di" bpmnElement="e3">
-        <dc:Bounds x="1347" y="422" width="36" height="36" />
+        <dc:Bounds x="1347" y="262" width="36" height="36" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="1322" y="462" width="86" height="27" />
+          <dc:Bounds x="1322" y="302" width="86" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNEdge id="Flow_1_di" bpmnElement="Flow_1">
@@ -184,18 +185,24 @@
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_8_di" bpmnElement="Flow_8">
         <di:waypoint x="1080" y="180" />
-        <di:waypoint x="1110" y="180" />
-        <di:waypoint x="1110" y="340" />
-        <di:waypoint x="1140" y="340" />
+        <di:waypoint x="1140" y="180" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_9_di" bpmnElement="Flow_9">
-        <di:waypoint x="1250" y="340" />
-        <di:waypoint x="1347" y="340" />
+        <di:waypoint x="1250" y="180" />
+        <di:waypoint x="1347" y="180" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_10_di" bpmnElement="Flow_10">
-        <di:waypoint x="1178" y="393" />
-        <di:waypoint x="1178" y="440" />
-        <di:waypoint x="1347" y="440" />
+        <di:waypoint x="1178" y="233" />
+        <di:waypoint x="1178" y="280" />
+        <di:waypoint x="1347" y="280" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Msg_r1_di" bpmnElement="Msg_r1">
+        <di:waypoint x="1025" y="215" />
+        <di:waypoint x="1025" y="430" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Msg_r2_di" bpmnElement="Msg_r2">
+        <di:waypoint x="1195" y="430" />
+        <di:waypoint x="1195" y="215" />
       </bpmndi:BPMNEdge>
     </bpmndi:BPMNPlane>
   </bpmndi:BPMNDiagram>

@@ -18,6 +18,8 @@ Toàn bộ quy trình này là **giả định**, chưa kiểm chứng với ng�
 - Mỗi loại tài liệu có một người phụ trách.
 - Có lúc hỏi mà không được trả lời kịp.
 
+Người phụ trách được vẽ thành một bên riêng, vì nhân viên chỉ gửi câu hỏi và chờ, không quyết định được khi nào họ trả lời. Đồng hồ "chờ quá lâu" gắn vào bước chờ của nhân viên.
+
 ## TO-BE: khi có Copilot
 
 ![BPMN TO-BE](bpmn-to-be.svg)
@@ -31,6 +33,7 @@ Toàn bộ quy trình này là **giả định**, chưa kiểm chứng với ng�
 
 - "Đủ căn cứ" gồm cả câu trả lời một phần; khi đó màn hình nêu rõ phần còn thiếu.
 - Bước tự sửa một lần khi AI trả sai định dạng nằm trong "Soạn trả lời kèm trích dẫn", xem chi tiết ở sơ đồ sequence.
+- Mọi lỗi (tìm kiếm, AI, nguồn bị xóa giữa chừng) đều dẫn tới một thông báo có lý do. Nhân viên tự chọn thử lại hoặc đi hỏi người.
 - "Báo ngay" vẫn gồm thời gian chờ của hệ thống; một câu trả lời thường mất 30–45 giây.
 
 ## UML
@@ -43,5 +46,5 @@ Toàn bộ quy trình này là **giả định**, chưa kiểm chứng với ng�
 
 ## Sửa và dựng lại
 
-- **BPMN:** sửa file `.json`, rồi chạy `spec_to_bpmn.py`, `bpmn_lint.py`, `spec_to_svg.py` và `simulate_tokens.py` của skill `bpmn-modeling`. File `.bpmn` cũng mở và kéo chỉnh được trên [bpmn.io](https://demo.bpmn.io).
+- **BPMN:** sửa file `.json`, rồi chạy `python docs/ba/diagrams/build_bpmn.py`. Script cần skill `bpmn-modeling` trong `~/.claude/skills`; nó dựng `.bpmn` và `.svg`, kiểm cú pháp và chạy thử các kịch bản. File `.bpmn` cũng mở được trên [bpmn.io](https://demo.bpmn.io).
 - **UML:** sửa file `.puml`, rồi chạy `java -jar plantuml.jar -charset UTF-8 -tsvg *.puml`.
