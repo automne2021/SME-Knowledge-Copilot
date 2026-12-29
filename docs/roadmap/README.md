@@ -171,7 +171,7 @@ Người lập plan sửa mục này khi thứ tự thay đổi. Codex đọc m�
 4. **Dọn legacy** (nhóm C/A/B trong [kiểm kê](../legacy-inventory-20261120.md)): chỉ làm khi người dùng giao rõ; chưa có mã task.
 
 **Lưu ý chung:**
-- Mã KNOWLEDGE tiếp theo: **K-136** (K-133: gom harness eval v2; K-134: thử lại khi Gemini quá tải; K-135: tài liệu BA bằng AI skill).
+- Mã KNOWLEDGE tiếp theo: **K-137** (K-134: thử lại khi Gemini quá tải; K-135: tài liệu BA bằng AI skill; K-136: sửa trần request khi thử lại).
 - **Tài liệu BA** ở [docs/ba/](../ba/prd.md); nhu cầu người dùng là giả định, chưa kiểm chứng.
 - **test2 của v2 đã được dùng một lần** (02-T4). Mọi tinh chỉnh sau đó chỉ dùng dev2; runner chặn chạy lại test2 cho cùng config.
 - **Baseline cho 02:** `eval/reports/regression_dense-e5-small-source-v1-350-o50-v2_20261203T045656Z_94e3d5c5/`.

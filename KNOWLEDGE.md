@@ -392,7 +392,7 @@ Mức học: **in đậm** = nên đọc chi tiết trong archive; thường = �
 | Worker, đồng thời | **K-005**, **K-038**, **K-049**, **K-052**, **K-064**, **K-070**, **K-071**, **K-116** |
 | Xóa, quyền riêng tư | **K-008**, **K-068**, **K-069** |
 | Auth, phân quyền | **K-015**, **K-039**, **K-040**, K-041, **K-078**, **K-115**, **K-116** |
-| Đánh giá | **K-007**, **K-022**, **K-023**, K-024, **K-025**, **K-027**, **K-047**, **K-058**, **K-066**, **K-067**, **K-086**, **K-087**, **K-088**, K-089, **K-090**, K-091, **K-092**, **K-093**, K-094, **K-095**, **K-096**, **K-097**, K-098, K-100, **K-130**, **K-131**, **K-132**, **K-133**, **K-134** |
+| Đánh giá | **K-007**, **K-022**, **K-023**, K-024, **K-025**, **K-027**, **K-047**, **K-058**, **K-066**, **K-067**, **K-086**, **K-087**, **K-088**, K-089, **K-090**, K-091, **K-092**, **K-093**, K-094, **K-095**, **K-096**, **K-097**, K-098, K-100, **K-130**, **K-131**, **K-132**, **K-133**, **K-134**, **K-136** |
 | Frontend, UX | K-076, K-077, **K-079**, **K-080**, **K-081**, K-082, **K-083**, **K-105** |
 | Vận hành, môi trường | K-013, K-014, K-016, K-017 *(lịch sử)*, K-018, **K-019**, K-020, K-021, K-028, **K-037**, **K-061**, **K-074**, K-075, K-084, K-085, **K-101**, **K-102**, K-104, **K-117** |
 | Model và chi phí | K-031, K-033, K-034, **K-095** |
@@ -797,3 +797,16 @@ Mỗi mục: **K-số — tiêu đề** · ngày · loại · 2–5 dòng (quy�
 - **Kiểm chứng:** BPMN lint 0 lỗi, 10 kịch bản không bị kẹt; 31 test trong bảng truy vết đều tồn tại; không link hỏng. Chưa chạy lại test vì không đổi code.
 - **Giới hạn:** project cá nhân, không có người dùng doanh nghiệp để phỏng vấn, nên nhu cầu và quy trình AS-IS giữ là giả định. KR1, KR2 chưa đo; chỉ số chính là KR3, đo bằng bộ câu hỏi có đáp án. Không dùng AI đóng vai người dùng để thay thế.
 - **Xem lại khi:** có người dùng thử thật, để cập nhật giả định A1–A6, sơ đồ AS-IS và thứ tự roadmap.
+
+### K-136 — Trần request phải cộng khớp ở đúng kích thước thật; thử lại dùng lô riêng
+
+29/12/2026 · evaluation, sửa lỗi · đã sửa. [Report](docs/answering-retry-20261207.md).
+- **Lỗi:** K-134 tăng trần mỗi câu thêm 1 nhưng trần cả run chỉ thêm 5. Với 39 câu, các lô cộng lại 117 > 83, ledger từ chối và run không khởi động được. Không tốn quota.
+- **Vì sao 534 test đạt mà vẫn hỏng:** mọi test chạy thật dùng 4 câu. Bất đẳng thức n × 3 ≤ 2n + 5 đúng khi n ≤ 5, nên mẫu nhỏ che mất lỗi.
+- **Sửa:** trần mỗi câu trở lại 2/7; lần thử lại lấy từ lô `overload_retry` 5/5 dùng chung. Các lô cộng lại đúng bằng trần run. Không đụng `RequestLedger` của M1.
+- **Phương án chưa chọn:** nâng trần run lên 117/312 (cho phép gọi nhiều hơn mức đã duyệt); nới kiểm tra của ledger (bỏ mất chính cơ chế vừa bắt được lỗi).
+- **Bài học:**
+  - Giới hạn phụ thuộc số lượng phải được test ở kích thước thật, không chỉ ở mẫu nhỏ cho nhanh.
+  - Trước khi tốn quota, chạy thử cả run với provider giả. Lần này mất 86 giây.
+  - Trên Windows, script dùng `LocalEmbedder` phải có `if __name__ == "__main__"`. Thiếu dòng đó, tiến trình con chạy lại cả script và lỗi hiện ra thành `embedding_timeout`.
+- **Xem lại khi:** đổi số lượt thử lại hoặc cách chia lô.

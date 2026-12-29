@@ -4,6 +4,8 @@
 
 **Không gọi Gemini.** Chỉ đổi `eval/answering_v2.py` và test của nó. Backend, frontend và `eval/final_budget.py` của M1 không đổi.
 
+> **Sửa ngày 29/12/2026 (K-136).** Cách chia trần ở bản 07/12 sai: trần từng câu cộng lại (117) vượt trần cả run (83), nên ledger từ chối và run đủ 39 câu **không thể khởi động**. Bảng trần dưới đây đã theo bản sửa. Xem mục "Lỗi trần request" ở cuối.
+
 ## Vì sao làm
 
 Ngày 04/12, run dense trên test2 dừng ở câu 21/39 vì một lỗi HTTP 503 "overloaded" của Gemini ([report](answering-v2-dense-partial-20261204.md), K-132). Đây là lỗi tạm thời phía Google, nhưng chính sách "dừng ở lỗi đầu tiên" khiến cả run 168 request trở thành vô dụng. Muốn chạy lại so sánh dense và hybrid thì cần chịu được kiểu lỗi này mà không mở cửa cho việc đốt quota.
@@ -13,7 +15,8 @@ Ngày 04/12, run dense trên test2 dừng ở câu 21/39 vì một lỗi HTTP 50
 **`OverloadRetry`** bọc **ngoài** `GuardedProvider`:
 
 ```
-chat service → OverloadRetry → GuardedProvider (ghi ledger trước) → Gemini adapter → pacing (httpx)
+chat service → OverloadRetry ─ lần đầu → GuardedProvider, lô của câu hỏi ─┐
+                             └ thử lại → GuardedProvider, lô thử lại ─────┴→ Gemini adapter → pacing (httpx)
 ```
 
 - Vì retry nằm ngoài guard, **lần gọi lại cũng được ghi vào ledger trước khi gửi** và đi qua pacing như mọi request khác. Đặt ngược lại thì lần gọi lại sẽ lọt khỏi ledger.
@@ -26,15 +29,16 @@ chat service → OverloadRetry → GuardedProvider (ghi ledger trước) → Gem
 
 **Trần request:**
 
-| | Trước | Sau |
-|---|---|---|
-| Mỗi câu (sinh câu trả lời / đếm token) | 2 / 7 | 3 / 8 |
-| Cả run test2 (39 câu) | 78 / 273 | 83 / 278 |
+| | Trước K-134 | Bản 07/12 (lỗi) | Từ 29/12 |
+|---|---|---|---|
+| Mỗi câu (sinh câu trả lời / đếm token) | 2 / 7 | 3 / 8 | 2 / 7 |
+| Lô thử lại dùng chung | không có | không có | 5 / 5 |
+| Cả run test2 (39 câu) | 78 / 273 | 83 / 278 | 83 / 278 |
 
-- Trần mỗi câu tăng 1 cho mỗi loại vì lần thử lại có thể rơi vào bất kỳ loại nào; trần cả run chỉ tăng 5 mỗi loại, đúng bằng giới hạn thử lại của run.
+- Lần thử lại lấy từ một lô riêng dùng chung cả run, nên các lô cộng lại đúng bằng trần cả run và ledger tự chặn khi hết 5 lượt.
 - Chính sách thử lại nằm **trong plan**, nên `plan_sha256` đổi: mọi file approval cũ hết hiệu lực.
 - Số request dự kiến không đổi (khoảng 312 mỗi mode test2, khoảng 26 phút); trần chỉ là giới hạn trên.
-- `plan` test2 mới (07/12): dense `11a0661f…` (trước là `8a4938af…`), hybrid `ee5e3c43…`.
+- `plan` test2 từ 29/12: dense `05b8543c…`, hybrid `de32721c…`. Hash bản 07/12 (`11a0661f…`, `ee5e3c43…`) hết hiệu lực.
 
 **Ghi lại:**
 - Mỗi dòng kết quả có `overload_retries` (0 hoặc 1).
@@ -64,3 +68,11 @@ chat service → OverloadRetry → GuardedProvider (ghi ledger trước) → Gem
 - Thử lại làm một câu chậm thêm ít nhất 30 s. Không ảnh hưởng người dùng thật vì cơ chế chỉ có trong runner eval; API chat vẫn không tự thử lại (K-105).
 - Nếu Google quá tải kéo dài, 5 lượt của run sẽ hết và run vẫn dừng. Đó là chủ đích: không đổi quota lấy may rủi.
 - Câu được thử lại vẫn tính latency gồm cả 30 s chờ; report sẽ nêu khi so sánh latency.
+
+## Lỗi trần request (sửa 29/12/2026)
+
+- **Phát hiện:** lần chạy dense được duyệt ngày 29/12 dừng khi tạo ledger với `Batch allocations exceed total cap`. Chưa có lời gọi Gemini nào.
+- **Vì sao test bỏ sót:** test chạy thật chỉ dùng 4 câu. Với 4 câu, 4 × 3 = 12 không vượt 13, nên đạt. Lỗi chỉ lộ khi có từ 6 câu.
+- **Test mới:** `test_full_size_plan_grant_is_accepted_by_the_ledger` tạo ledger với đủ số câu của test2 và dev2, cho cả dense và hybrid. Test hỏng 4/4 trước khi sửa và đạt sau khi sửa.
+- **Chạy thử đủ kích thước:** 39 câu với E5 thật và Gemini giả, có một lần quá tải: hoàn tất, 273 lần đếm token và 40 lần sinh, dọn sạch.
+- **Kiểm chứng:** eval 538/538 đạt (418 không dùng DB, 120 trên PostgreSQL và Qdrant thật). Ruff sạch.

@@ -37,12 +37,24 @@ def test_plan_counts_scored_questions_and_caps():
     assert len(plan["question_ids"]) == 39 and len(plan["excluded_questions"]) == 4
     # M1 bound (one repair per question) plus 5 run-wide overload retries per action.
     assert plan["caps"] == {"generateContent": 83, "countTokens": 278}
-    assert plan["per_question_caps"] == {"generateContent": 3, "countTokens": 8}
+    assert plan["per_question_caps"] == {"generateContent": 2, "countTokens": 7}
+    assert plan["retry_batch_caps"] == {"generateContent": 5, "countTokens": 5}
     assert plan["overload_retry"]["reason"] == "overloaded"
     assert plan["retrieval_mode"] == "hybrid" and plan["budget_usd"] == 0
     dense = av.build_plan(DENSE, DATASET, "dev2")
     assert len(dense["question_ids"]) == 25 and dense["retrieval_mode"] == "dense"
     assert fingerprint(dense) != fingerprint(plan)
+
+
+@pytest.mark.parametrize("config", [DENSE, HYBRID])
+@pytest.mark.parametrize("split", ["test2", "dev2"])
+def test_full_size_plan_grant_is_accepted_by_the_ledger(tmp_path, config, split):
+    # The 4-question live runs cannot see this: caps must also add up for the whole split.
+    plan = av.build_plan(config, DATASET, split)
+    grant = av.build_grant("full-size", plan, plan["question_ids"])
+    ledger = av.RequestLedger.create(tmp_path / "requests.sqlite", grant)
+    for action, cap in plan["caps"].items():
+        assert sum(batch[action] for batch in ledger.grant["batches"].values()) == cap
 
 
 @pytest.mark.parametrize(
@@ -258,7 +270,7 @@ def retry_state(**change):
 
 
 def wrap(provider, state, sleeps, now=0.0):
-    return av.OverloadRetry(provider, state, sleep=sleeps.append, clock=lambda: now)
+    return av.OverloadRetry(provider, provider, state, sleep=sleeps.append, clock=lambda: now)
 
 
 @pytest.mark.parametrize("method", ["generate", "count_tokens"])
@@ -311,6 +323,7 @@ def test_live_run_recovers_from_one_overload_and_reserves_the_retry(tmp_path):
     # The retry went through the guard: one extra generateContent in the ledger.
     assert manifest["ledger"]["total"]["generateContent"] == len(provider.calls)
     assert len(provider.calls) == len(QUESTIONS) + 1
+    assert manifest["ledger"]["batches"][av.RETRY_BATCH]["generateContent"] == 1
     rows = [json.loads(x) for x in (out / "per_question.jsonl").open(encoding="utf-8")]
     assert [r["overload_retries"] for r in rows] == [1, 0, 0, 0]
     assert all(r["status"] == "completed" for r in rows)

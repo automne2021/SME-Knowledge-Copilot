@@ -47,6 +47,7 @@ OVERLOAD_RETRY = {
     "wait_seconds": 30,
     "min_remaining_seconds": 20,  # left on the query deadline after the wait
 }
+RETRY_BATCH = "overload_retry"  # retries draw on one shared ledger batch, not the question's
 
 # ---------------------------------------------------------------- plan and approval
 
@@ -83,10 +84,8 @@ def build_plan(config_path: Path, dataset: Path, split: str) -> dict:
         "llm_model": config["llm_model"],
         "prompt_version": config["prompt_version"],
         "caps": caps,
-        "per_question_caps": {
-            "generateContent": 2 + OVERLOAD_RETRY["per_question"],
-            "countTokens": TOP_K + 2 + OVERLOAD_RETRY["per_question"],
-        },
+        "per_question_caps": {"generateContent": 2, "countTokens": TOP_K + 2},
+        "retry_batch_caps": dict.fromkeys(caps, OVERLOAD_RETRY["per_run"]),
         "overload_retry": OVERLOAD_RETRY,
         "expected_requests": expected_requests,
         "estimated_minutes_at_pacing": round(minutes, 1),
@@ -101,18 +100,33 @@ def request_caps(question_count: int) -> dict:
     return {action: value + OVERLOAD_RETRY["per_run"] for action, value in caps.items()}
 
 
+def build_grant(scope_id: str, plan: dict, question_ids: list[str]) -> dict:
+    """Ledger allowance for these questions; the batches must add up to the run total."""
+    return {
+        "scope_id": scope_id,
+        "protocol_sha256": fingerprint(plan),
+        "total": request_caps(len(question_ids)),
+        "batches": {question_id: plan["per_question_caps"] for question_id in question_ids}
+        | {RETRY_BATCH: plan["retry_batch_caps"]},
+    }
+
+
 class OverloadRetry:
     """Retry one provider call once when Gemini reports a temporary overload.
 
-    Wraps the guarded provider, so the retry is itself reserved in the ledger before it is
-    sent and goes through the same pacing. Quota (429), rejected, network, timeout, ledger
-    and invalid-output errors still fail at once; so does an overload when the question or
-    run allowance is spent, or when the query deadline has no room left for the wait.
+    Wraps two guarded providers: the first call is reserved in the question's ledger batch,
+    the retry in the shared RETRY_BATCH, both before they are sent and paced. Quota (429),
+    rejected, network, timeout, ledger and invalid-output errors still fail at once; so does
+    an overload when the question or run allowance is spent, or when the query deadline has
+    no room left for the wait.
     ``state`` is the runner's per-question dict: query_id, question_left, run_left, log.
     """
 
-    def __init__(self, provider, state: dict, *, sleep=time.sleep, clock=time.monotonic):
-        self.provider, self.state, self.sleep, self.clock = provider, state, sleep, clock
+    def __init__(
+        self, provider, retry_provider, state: dict, *, sleep=time.sleep, clock=time.monotonic
+    ):
+        self.provider, self.retry_provider = provider, retry_provider
+        self.state, self.sleep, self.clock = state, sleep, clock
 
     def count_tokens(self, payload, deadline):
         return self._call("count_tokens", payload, deadline)
@@ -130,7 +144,7 @@ class OverloadRetry:
             self.state["run_left"] -= 1
             self.state["log"].append({"query_id": self.state["query_id"], "method": method})
             self.sleep(OVERLOAD_RETRY["wait_seconds"])
-            return getattr(self.provider, method)(payload, deadline)
+            return getattr(self.retry_provider, method)(payload, deadline)
 
     def _may_retry(self, exc, deadline) -> bool:
         reason = (getattr(exc, "details", None) or {}).get("reason")
@@ -343,12 +357,7 @@ def run(
                 and settings.retrieval_score_threshold == retrieval["score_threshold"],
                 "Runtime differs from the frozen answering config",
             )
-        grant = {
-            "scope_id": run_id,
-            "protocol_sha256": fingerprint(plan),
-            "total": request_caps(len(questions)),
-            "batches": {q["id"]: plan["per_question_caps"] for q in questions},
-        }
+        grant = build_grant(run_id, plan, [q["id"] for q in questions])
         ledger = RequestLedger.create(output / "requests.sqlite", grant)
         rg_report = {
             "run_id": run_id,
@@ -396,15 +405,16 @@ def run(
                 username_prefix="av.",
             )
             with workspace as ws:
-                # Every provider call, retries included, is reserved against the current
-                # question before transport: the retry wraps the guard, never the reverse.
+                # Every provider call, retries included, is reserved before transport: the
+                # retry wraps the guards, never the reverse.
+                def guarded(scoped, batch):
+                    return GuardedProvider(
+                        lambda: provider_factory(scoped), ledger, batch, current["query_id"]
+                    )
+
                 ws.app.state.provider_factory = lambda scoped: OverloadRetry(
-                    GuardedProvider(
-                        lambda: provider_factory(scoped),
-                        ledger,
-                        current["query_id"],
-                        current["query_id"],
-                    ),
+                    guarded(scoped, current["query_id"]),
+                    guarded(scoped, RETRY_BATCH),
                     current,
                     sleep=retry_sleep,
                 )
