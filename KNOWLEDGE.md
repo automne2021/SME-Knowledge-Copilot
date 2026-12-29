@@ -396,7 +396,7 @@ Mức học: **in đậm** = nên đọc chi tiết trong archive; thường = �
 | Frontend, UX | K-076, K-077, **K-079**, **K-080**, **K-081**, K-082, **K-083**, **K-105** |
 | Vận hành, môi trường | K-013, K-014, K-016, K-017 *(lịch sử)*, K-018, **K-019**, K-020, K-021, K-028, **K-037**, **K-061**, **K-074**, K-075, K-084, K-085, **K-101**, **K-102**, K-104, **K-117** |
 | Model và chi phí | K-031, K-033, K-034, **K-095** |
-| Quy trình, tiến độ | K-010, K-011, K-012, K-026, K-032 *(lịch sử)*, K-036, K-042 *(lịch sử)*, K-048 *(lịch sử)*, K-053, K-054, K-060 *(lịch sử)*, K-072 *(lịch sử)*, K-073 *(lịch sử)*, K-103 |
+| Quy trình, tiến độ | K-010, K-011, K-012, K-026, K-032 *(lịch sử)*, K-036, K-042 *(lịch sử)*, K-048 *(lịch sử)*, K-053, K-054, K-060 *(lịch sử)*, K-072 *(lịch sử)*, K-073 *(lịch sử)*, K-103, **K-135** |
 
 ---
 
@@ -778,3 +778,22 @@ Mỗi mục: **K-số — tiêu đề** · ngày · loại · 2–5 dòng (quy�
 - **Không đổi:** `GuardedProvider`, `RequestLedger` và `request_bound` của M1; API chat.
 - **Kiểm chứng:** 10 test đơn vị cho điều kiện thử lại; 2 test chạy thật (quá tải rồi thành công, quá tải liên tục). Test cũ "lỗi không có reason phải dừng run" vẫn đạt.
 - **Xem lại khi:** chạy lại dense và hybrid trên test2; nếu 5 lượt của run hết, đó là dấu hiệu Google quá tải kéo dài, nên đổi ngày chạy chứ không tăng giới hạn.
+
+### K-135 — Thử dùng AI skill để viết tài liệu BA
+
+29/12/2026 · quy trình, phân tích nghiệp vụ · đã viết [PRD](docs/ba/prd.md), [user story](docs/ba/user-stories.md), [bảng truy vết](docs/ba/traceability.md), [sơ đồ](docs/ba/diagrams/README.md), [kế hoạch phỏng vấn](docs/ba/interview-plan.md); chưa phỏng vấn ai.
+- **Bối cảnh:** spec v2.1 mô tả hệ thống rất kỹ nhưng chưa có bằng chứng từ người dùng, quy trình hiện tại hay chỉ số phía người dùng.
+- **Chọn:** 6 skill cài ở thư mục cá nhân `~/.claude/skills`, không nằm trong repo. Đều giấy phép MIT, đã đọc nội dung và script trước khi cài.
+  - `user-story-writer`, `bpmn-modeling`, `ba-diagrams` từ `lechithinh/ba-claude-skills` (`891d752`).
+  - `create-prd`, `interview-script`, `summarize-interview` từ `phuryn/pm-skills` (`9af7bfd`).
+- **Không viết SRS riêng:** spec v2.1 đã giữ vai trò đó. Hai nguồn yêu cầu dễ lệch nhau, nên tài liệu BA chỉ dẫn mã FR, UC, AT-R về spec.
+- **Phân vai sơ đồ:** BPMN cho quy trình của con người (AS-IS, TO-BE), UML sequence cho các thành phần gọi nhau, UML activity cho xử lý một tài liệu. Trộn chi tiết kỹ thuật vào BPMN làm người nghiệp vụ không đọc nổi.
+- **Nhận xét sau khi dùng:**
+  - **Tốt:** trình mô phỏng token của `bpmn-modeling` chỉ ra một nhánh chưa có kịch bản nào đi qua (đã xem nguồn nhưng chưa đủ chắc). `create-prd` buộc đưa điều chưa biết vào mục giả định. `interview-script` hỏi chuyện đã xảy ra thay vì hỏi "có dùng không".
+  - **Phải sửa tay:** bản BPMN đầu đạt lint 0 lỗi nhưng mũi tên chạy xuyên qua ô. Sửa bằng cách bỏ gateway gộp thừa, đưa nhánh "Không" xuống hàng riêng và rút TO-BE từ 27 còn 18 node.
+  - **Không dùng đầu ra Mermaid của `ba-diagrams`:** nó vẽ use case bằng flowchart, không phải ký hiệu UML. Ba sơ đồ UML viết bằng PlantUML; skill này chỉ giúp chọn loại sơ đồ.
+- **Bài học:** đúng cú pháp chưa có nghĩa là đọc được. Mỗi sơ đồ phải được dựng thành hình và nhìn bằng mắt.
+- **Phương án chưa chọn:** BMAD (cả một quy trình phát triển, chồng lên cách làm hiện tại); `drawio-skill` (giấy phép bản mới loại trừ Claude); BABOK_ANALYST (ít người dùng, không sinh file BPMN).
+- **Kiểm chứng:** BPMN lint 0 lỗi, 10 kịch bản không bị kẹt; 31 test trong bảng truy vết đều tồn tại; không link hỏng. Chưa chạy lại test vì không đổi code.
+- **Giới hạn:** nhu cầu và quy trình AS-IS là giả định; mục tiêu KR1, KR2 là đề xuất.
+- **Xem lại khi:** có 5–8 buổi phỏng vấn, để cập nhật giả định A1–A6, sơ đồ AS-IS và thứ tự roadmap.

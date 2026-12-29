@@ -171,7 +171,8 @@ Người lập plan sửa mục này khi thứ tự thay đổi. Codex đọc m�
 4. **Dọn legacy** (nhóm C/A/B trong [kiểm kê](../legacy-inventory-20261120.md)): chỉ làm khi người dùng giao rõ; chưa có mã task.
 
 **Lưu ý chung:**
-- Mã KNOWLEDGE tiếp theo: **K-135** (K-132: đợt B dense bị 503, hoãn so sánh; K-133: gom harness eval v2; K-134: thử lại khi Gemini quá tải).
+- Mã KNOWLEDGE tiếp theo: **K-136** (K-133: gom harness eval v2; K-134: thử lại khi Gemini quá tải; K-135: tài liệu BA bằng AI skill).
+- **Tài liệu BA** ở [docs/ba/](../ba/prd.md); kết quả [phỏng vấn](../ba/interview-plan.md) có thể đổi thứ tự M3–M4.
 - **test2 của v2 đã được dùng một lần** (02-T4). Mọi tinh chỉnh sau đó chỉ dùng dev2; runner chặn chạy lại test2 cho cùng config.
 - **Baseline cho 02:** `eval/reports/regression_dense-e5-small-source-v1-350-o50-v2_20261203T045656Z_94e3d5c5/`.
 - **Mô tả bộ v2** trong report, README và CV: *"AI-drafted, source-verified questions with human review of flagged items and a random audit sample."* Không gọi là hai người duyệt độc lập. Điểm chính của v2 loại 8 câu scan (`excluded_from_primary_score`).

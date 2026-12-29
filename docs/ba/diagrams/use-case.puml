@@ -1,0 +1,37 @@
+@startuml use-case
+!pragma layout smetana
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName Arial
+title Use case: SME Knowledge Copilot
+
+actor "Nhân viên\n(member)" as NV
+actor "Quản trị tài liệu\n(knowledge_admin)" as QT
+actor "Người đánh giá" as DG
+actor "Gemini" as LLM <<hệ thống ngoài>>
+
+QT --|> NV
+
+rectangle "SME Knowledge Copilot" {
+  usecase "UC-02 Hỏi đáp trên\nnhiều tài liệu" as UC2
+  usecase "UC-03 Mở và kiểm tra\ndẫn chứng" as UC3
+  usecase "UC-01 Nạp tài liệu" as UC1
+  usecase "UC-04 Quản lý\nvòng đời tài liệu" as UC4
+  usecase "UC-05 Kiểm tra\nkết quả tìm kiếm" as UC5
+  usecase "UC-06 Chạy benchmark" as UC6
+  usecase "Tìm đoạn liên quan\nvà kiểm tra nguồn" as INC
+}
+
+NV --> UC2
+NV --> UC3
+QT --> UC1
+QT --> UC4
+DG --> UC5
+DG --> UC6
+
+UC2 ..> INC : <<include>>
+UC5 ..> INC : <<include>>
+UC3 ..> UC2 : <<extend>>
+UC2 --> LLM
+UC6 --> LLM
+@enduml

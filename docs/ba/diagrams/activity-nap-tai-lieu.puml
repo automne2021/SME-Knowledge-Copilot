@@ -1,0 +1,53 @@
+@startuml activity-nap-tai-lieu
+skinparam shadowing false
+skinparam defaultFontName Arial
+title UC-01: Nạp tài liệu
+
+|Quản trị tài liệu|
+start
+:Chọn và tải file lên;
+|API|
+:Kiểm tra định dạng, dung lượng (tối đa 20 MB);
+if (File hợp lệ?) then (không)
+  :Từ chối kèm lý do;
+  stop
+else (có)
+endif
+if (Trùng nội dung trong workspace?) then (có)
+  :Báo trùng, chỉ ra tài liệu đã có;
+  stop
+else (không)
+endif
+:Lưu file, tạo tài liệu và việc cần xử lý;
+:Trả 202 ngay;
+|Worker|
+repeat
+  :Nhận việc, giữ chỗ 60 giây và gia hạn định kỳ;
+  :Đọc file, giữ vị trí nguồn;
+  if (Đọc được chữ?) then (không)
+    :Đánh dấu «cần OCR» hoặc «lỗi»;
+    stop
+  else (có)
+  endif
+  :Chia đoạn, tạo vector, ghi vào Qdrant;
+  :Đếm lại đủ số đoạn;
+  if (Hoàn tất?) then (có)
+    if (Còn giữ việc và tài liệu chưa bị xóa?) then (có)
+      :Chuyển tài liệu sang «sẵn sàng»;
+      |Quản trị tài liệu|
+      :Thấy tài liệu dùng được;
+      stop
+    else (không)
+      |Worker|
+      :Bỏ kết quả, không công bố;
+      stop
+    endif
+  else (lỗi tạm thời)
+  endif
+  |Worker|
+repeat while (Còn lượt thử? (tối đa 3)) is (còn, chờ rồi thử lại) not (hết)
+:Đánh dấu «lỗi»;
+|Quản trị tài liệu|
+:Xem lý do, bấm thử lại hoặc xóa;
+stop
+@enduml

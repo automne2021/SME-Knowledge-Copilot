@@ -1,0 +1,50 @@
+@startuml sequence-hoi-dap
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam responseMessageBelowArrow true
+title UC-02: Hỏi đáp có trích dẫn
+
+actor "Nhân viên" as NV
+participant "Giao diện web" as UI
+participant "API" as API
+database "PostgreSQL" as PG
+participant "E5" as E5
+database "Qdrant" as QD
+participant "Gemini" as LLM
+
+NV -> UI : Nhập câu hỏi
+UI -> API : Gửi câu hỏi (session, mã yêu cầu)
+API -> PG : Kiểm tra chủ phiên, tạo lượt hỏi
+alt Phiên đang có câu hỏi khác chạy
+  API --> UI : 409 session_busy
+else Được nhận
+  API -> PG : Lấy tài liệu đang sẵn sàng trong phạm vi
+  API -> E5 : Tạo vector câu hỏi
+  API -> QD : Tìm 20 đoạn gần nhất
+  QD --> API : ID và điểm
+  API -> PG : Kiểm tra lại quyền, trạng thái, phiên bản
+  PG --> API : Tối đa 5 đoạn hợp lệ
+  alt Không còn đoạn nào
+    API -> PG : Lưu «chưa đủ bằng chứng»
+    API --> UI : insufficient_evidence
+  else Có bằng chứng
+    API -> LLM : Đếm token để chọn đoạn vừa ngân sách
+    API -> LLM : Câu hỏi + bằng chứng E1..En
+    alt Gemini lỗi hoặc quá hạn
+      LLM --> API : 429, 5xx hoặc quá 60 giây
+      API --> UI : Lỗi kỹ thuật kèm lý do
+    else Có phản hồi
+      LLM --> API : JSON từng ý + ID bằng chứng
+      API -> API : Kiểm tra cấu trúc và ID
+      opt Không hợp lệ (tối đa một lần)
+        API -> LLM : Yêu cầu tạo lại, cùng bằng chứng
+        LLM --> API : JSON mới
+        note right of API : Vẫn sai: trả 502,\nkhông công bố câu trả lời
+      end
+      API -> PG : Kiểm tra nguồn lần cuối, lưu câu trả lời và trích dẫn
+      API --> UI : Câu trả lời + trích dẫn do backend dựng
+      UI --> NV : Hiển thị, nhãn AI-generated
+    end
+  end
+end
+@enduml

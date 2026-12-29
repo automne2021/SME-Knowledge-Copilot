@@ -1,0 +1,55 @@
+{
+  "name": "Tra cứu quy định với Copilot (TO-BE)",
+  "lanes": [
+    {"id": "nv", "name": "Nhân viên"},
+    {"id": "ht", "name": "Knowledge Copilot"},
+    {"id": "pt", "name": "Người phụ trách"}
+  ],
+  "nodes": [
+    {"id": "s", "type": "start", "lane": "nv", "name": "Cần biết một quy định"},
+    {"id": "t1", "type": "user_task", "lane": "nv", "name": "Nhập câu hỏi"},
+    {"id": "t2", "type": "service_task", "lane": "ht", "name": "Tìm đoạn hợp lệ liên quan"},
+    {"id": "g1", "type": "xor", "lane": "ht", "name": "Có đoạn nào?"},
+    {"id": "t3", "type": "service_task", "lane": "ht", "name": "Soạn trả lời kèm trích dẫn"},
+    {"id": "b2", "type": "boundary_error", "attached_to": "t3", "interrupting": true, "name": "Gemini lỗi, quá hạn"},
+    {"id": "g2", "type": "xor", "lane": "ht", "name": "Đủ căn cứ?"},
+    {"id": "e4", "type": "end", "lane": "nv", "name": "Đã báo lỗi"},
+    {"id": "t4", "type": "service_task", "lane": "ht", "name": "Hiển thị trả lời và nguồn"},
+    {"id": "t5", "type": "service_task", "lane": "ht", "name": "Báo chưa đủ bằng chứng"},
+    {"id": "t6", "type": "user_task", "lane": "nv", "name": "Mở nguồn để đối chiếu"},
+    {"id": "g3", "type": "xor", "lane": "nv", "name": "Đủ chắc để áp dụng?"},
+    {"id": "e1", "type": "end", "lane": "nv", "name": "Đã có quy định kèm nguồn"},
+    {"id": "t7", "type": "user_task", "lane": "nv", "name": "Nhắn hỏi người phụ trách"},
+    {"id": "t8", "type": "user_task", "lane": "pt", "name": "Tra lại tài liệu và trả lời"},
+    {"id": "b1", "type": "boundary_timer", "attached_to": "t8", "interrupting": true, "name": "Chờ quá lâu"},
+    {"id": "e2", "type": "end", "lane": "pt", "name": "Đã giải đáp"},
+    {"id": "e3", "type": "end", "lane": "pt", "name": "Chưa giải đáp"}
+  ],
+  "flows": [
+    {"from": "s", "to": "t1"},
+    {"from": "t1", "to": "t2"},
+    {"from": "t2", "to": "g1"},
+    {"from": "g1", "to": "t3", "name": "Có", "default": true},
+    {"from": "g1", "to": "t5", "name": "Không"},
+    {"from": "t3", "to": "g2"},
+    {"from": "b2", "to": "e4"},
+    {"from": "g2", "to": "t4", "name": "Có", "default": true},
+    {"from": "g2", "to": "t5", "name": "Không"},
+    {"from": "t4", "to": "t6"},
+    {"from": "t6", "to": "g3"},
+    {"from": "g3", "to": "e1", "name": "Có", "default": true},
+    {"from": "g3", "to": "t7", "name": "Không"},
+    {"from": "t5", "to": "t7"},
+    {"from": "t7", "to": "t8"},
+    {"from": "t8", "to": "e2"},
+    {"from": "b1", "to": "e3"}
+  ],
+  "scenarios": [
+    {"id": "A", "name": "Trả lời có nguồn", "choices": {"g1": "Có", "g2": "Có", "g3": "Có"}, "expect": "e1"},
+    {"id": "B", "name": "Không có đoạn hợp lệ", "choices": {"g1": "Không"}, "expect": "e2"},
+    {"id": "C", "name": "Có đoạn nhưng thiếu căn cứ", "choices": {"g1": "Có", "g2": "Không"}, "expect": "e2"},
+    {"id": "D", "name": "Đã xem nguồn nhưng chưa đủ chắc", "choices": {"g1": "Có", "g2": "Có", "g3": "Không"}, "expect": "e2"},
+    {"id": "E", "name": "Gemini lỗi hoặc quá hạn", "choices": {"g1": "Có"}, "fire": ["b2"], "expect": "e4"},
+    {"id": "F", "name": "Phải hỏi nhưng không ai trả lời", "choices": {"g1": "Không"}, "fire": ["b1"], "expect": "e3"}
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "name": "Tra cứu quy định (AS-IS)",
+  "lanes": [
+    {"id": "nv", "name": "Nhân viên"},
+    {"id": "pt", "name": "Người phụ trách"}
+  ],
+  "nodes": [
+    {"id": "s", "type": "start", "lane": "nv", "name": "Cần biết một quy định"},
+    {"id": "t1", "type": "user_task", "lane": "nv", "name": "Tìm file trong thư mục chung"},
+    {"id": "g1", "type": "xor", "lane": "nv", "name": "Thấy file liên quan?"},
+    {"id": "t2", "type": "user_task", "lane": "nv", "name": "Đọc file để tìm điều khoản"},
+    {"id": "g2", "type": "xor", "lane": "nv", "name": "Đủ chắc để áp dụng?"},
+    {"id": "e1", "type": "end", "lane": "nv", "name": "Đã tự tìm được"},
+    {"id": "t3", "type": "user_task", "lane": "nv", "name": "Nhắn hỏi người phụ trách"},
+    {"id": "t4", "type": "user_task", "lane": "pt", "name": "Tra lại tài liệu và trả lời"},
+    {"id": "b1", "type": "boundary_timer", "attached_to": "t4", "interrupting": true, "name": "Chờ quá lâu"},
+    {"id": "e2", "type": "end", "lane": "pt", "name": "Đã giải đáp"},
+    {"id": "e3", "type": "end", "lane": "pt", "name": "Chưa giải đáp"}
+  ],
+  "flows": [
+    {"from": "s", "to": "t1"},
+    {"from": "t1", "to": "g1"},
+    {"from": "g1", "to": "t2", "name": "Có", "default": true},
+    {"from": "g1", "to": "t3", "name": "Không"},
+    {"from": "t2", "to": "g2"},
+    {"from": "g2", "to": "e1", "name": "Có", "default": true},
+    {"from": "g2", "to": "t3", "name": "Không"},
+    {"from": "t3", "to": "t4"},
+    {"from": "t4", "to": "e2"},
+    {"from": "b1", "to": "e3"}
+  ],
+  "scenarios": [
+    {"id": "A", "name": "Tự tìm được", "choices": {"g1": "Có", "g2": "Có"}, "expect": "e1"},
+    {"id": "B", "name": "Không thấy file, phải hỏi", "choices": {"g1": "Không"}, "expect": "e2"},
+    {"id": "C", "name": "Thấy file nhưng không chắc", "choices": {"g1": "Có", "g2": "Không"}, "expect": "e2"},
+    {"id": "D", "name": "Người phụ trách không trả lời", "choices": {"g1": "Không"}, "fire": ["b1"], "expect": "e3"}
+  ]
+}
