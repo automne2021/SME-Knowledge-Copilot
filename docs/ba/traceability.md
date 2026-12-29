@@ -39,4 +39,4 @@ Test nằm trong `backend/tests/` và `eval/tests/`. Kết quả nghiệm thu AT
 | FR-21 (hỏi nối tiếp) | Chưa làm; [roadmap 06](../roadmap/06-follow-up-questions.md) |
 | FR-15, 22, 27, 28 | Ưu tiên P1, chưa có story |
 | Scenario "Cần nhiều tài liệu" (US-03) | Chất lượng thật chỉ được người chấm trên bộ câu hỏi, test tự động chỉ kiểm cơ chế trích dẫn |
-| Nhu cầu N1–N5 | Dựa trên giả định, chờ kết quả [phỏng vấn](interview-plan.md) |
+| Nhu cầu N1–N5 | Là giả định, chưa kiểm chứng với người dùng; cách kiểm chứng ở [kế hoạch](interview-plan.md) |

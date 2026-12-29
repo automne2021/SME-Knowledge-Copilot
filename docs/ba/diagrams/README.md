@@ -12,7 +12,7 @@
 
 ![BPMN AS-IS](bpmn-as-is.svg)
 
-Toàn bộ quy trình này là **giả định**, cần người dùng xác nhận khi [phỏng vấn](../interview-plan.md):
+Toàn bộ quy trình này là **giả định**, chưa kiểm chứng với người dùng:
 - Tài liệu nằm trong một thư mục chung mà nhân viên mở được.
 - Nhân viên tự tìm trước rồi mới hỏi.
 - Mỗi loại tài liệu có một người phụ trách.

@@ -20,11 +20,11 @@ Nhân viên tự tìm được quy định đúng và tự kiểm chứng đư�
 
 | Kết quả then chốt | Hiện tại | Mục tiêu đề xuất |
 |---|---|---|
-| KR1. Người dùng hoàn thành đúng việc tra cứu được giao trong buổi thử | Chưa đo | Từ 4/5 việc trở lên, ở đa số người tham gia |
-| KR2. Thời gian tìm một quy định so với tự tìm trong thư mục | Chưa đo | Nhanh hơn, tính cả thời gian chờ AI |
-| KR3. Câu trả lời đúng và trích dẫn đúng trên bộ câu hỏi giữ riêng | 29/30 câu, 36/36 trích dẫn | Không thấp hơn khi thay đổi hệ thống |
+| **KR3 (chỉ số chính).** Câu trả lời đúng và trích dẫn đúng trên bộ câu hỏi giữ riêng | 29/30 câu, 36/36 trích dẫn | Không thấp hơn khi thay đổi hệ thống |
+| KR1. Người dùng hoàn thành đúng việc tra cứu được giao trong buổi thử | Chưa đo, cần người dùng thử | Từ 4/5 việc trở lên, ở đa số người tham gia |
+| KR2. Thời gian tìm một quy định so với tự tìm trong thư mục | Chưa đo, cần người dùng thử | Nhanh hơn, tính cả thời gian chờ AI |
 
-KR3 đo trên 10 tài liệu giả lập ([README](../../README.md)). KR1 và KR2 đo theo [kế hoạch phỏng vấn](interview-plan.md).
+KR3 đo trên 10 tài liệu giả lập ([README](../../README.md)). Cách đo KR1 và KR2 có trong [kế hoạch dùng thử](interview-plan.md), chưa thực hiện.
 
 ## 4. Người dùng
 
@@ -77,7 +77,7 @@ Luồng chính: [sơ đồ TO-BE](diagrams/bpmn-to-be.svg).
 
 ### Giả định và câu hỏi mở
 
-Các ý dưới đây chưa được người dùng xác nhận. Buổi phỏng vấn sẽ kiểm tra theo thứ tự rủi ro.
+Các ý dưới đây là giả định của nhóm, chưa kiểm chứng với người dùng. Xếp theo mức rủi ro.
 
 | Mã | Giả định | Nếu sai thì |
 |---|---|---|
@@ -95,5 +95,5 @@ Câu hỏi mở: tài liệu thật có bao nhiêu bản scan; ai là người q
 | Giai đoạn | Nội dung |
 |---|---|
 | **Bản đầu** | Các tính năng ở mục 6 |
-| **Tiếp theo** | Hỏi nối tiếp, hiện tiến độ trả lời, nút phản hồi, đọc bản scan, quản lý phiên bản tài liệu. Thứ tự chốt sau phỏng vấn, theo [roadmap](../roadmap/README.md) |
+| **Tiếp theo** | Hỏi nối tiếp, hiện tiến độ trả lời, nút phản hồi, đọc bản scan, quản lý phiên bản tài liệu. Thứ tự theo [roadmap](../roadmap/README.md) |
 | **Không làm** | Tự động gửi email, tạo việc hay ra quyết định thay người; chuyển giọng nói thành văn bản; đăng nhập một lần (SSO); phục vụ nhiều công ty trên cùng hệ thống |

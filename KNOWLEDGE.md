@@ -795,5 +795,5 @@ Mỗi mục: **K-số — tiêu đề** · ngày · loại · 2–5 dòng (quy�
 - **Bài học:** đúng cú pháp chưa có nghĩa là đọc được. Mỗi sơ đồ phải được dựng thành hình và nhìn bằng mắt.
 - **Phương án chưa chọn:** BMAD (cả một quy trình phát triển, chồng lên cách làm hiện tại); `drawio-skill` (giấy phép bản mới loại trừ Claude); BABOK_ANALYST (ít người dùng, không sinh file BPMN).
 - **Kiểm chứng:** BPMN lint 0 lỗi, 10 kịch bản không bị kẹt; 31 test trong bảng truy vết đều tồn tại; không link hỏng. Chưa chạy lại test vì không đổi code.
-- **Giới hạn:** nhu cầu và quy trình AS-IS là giả định; mục tiêu KR1, KR2 là đề xuất.
-- **Xem lại khi:** có 5–8 buổi phỏng vấn, để cập nhật giả định A1–A6, sơ đồ AS-IS và thứ tự roadmap.
+- **Giới hạn:** project cá nhân, không có người dùng doanh nghiệp để phỏng vấn, nên nhu cầu và quy trình AS-IS giữ là giả định. KR1, KR2 chưa đo; chỉ số chính là KR3, đo bằng bộ câu hỏi có đáp án. Không dùng AI đóng vai người dùng để thay thế.
+- **Xem lại khi:** có người dùng thử thật, để cập nhật giả định A1–A6, sơ đồ AS-IS và thứ tự roadmap.

@@ -2,6 +2,8 @@
 
 Phiên bản 1.0 · Kiểm tra các giả định A1–A6 trong [PRD](prd.md#giả-định-và-câu-hỏi-mở)
 
+> **Trạng thái: chưa thực hiện.** Dùng khi có người tham gia. Đến lúc đó, các giả định trong PRD vẫn để mở.
+
 ## 1. Quyết định cần đưa ra
 
 Sau 5–8 buổi, nhóm trả lời được:
