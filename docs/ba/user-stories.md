@@ -1,6 +1,6 @@
 # User story và tiêu chí nghiệm thu
 
-Phiên bản 1.0 · 29/12/2026 · Nguồn yêu cầu: [spec](../../SME_Knowledge_Copilot_RAG_Specification.md) mục 4–5 · Test tương ứng: [bảng truy vết](traceability.md)
+Phiên bản 1.0 · Nguồn yêu cầu: [spec](../../SME_Knowledge_Copilot_RAG_Specification.md) mục 4–5 · Test tương ứng: [bảng truy vết](traceability.md)
 
 Vai trò: **Nhân viên** (`member`), **Quản trị tài liệu** (`knowledge_admin`, làm được mọi việc của Nhân viên), **Người đánh giá** (thành viên nhóm phát triển).
 

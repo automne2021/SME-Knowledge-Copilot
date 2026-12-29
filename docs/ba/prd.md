@@ -1,6 +1,6 @@
 # PRD: SME Knowledge Copilot
 
-Phiên bản 1.0 · 29/12/2026 · Nhân, Vy
+Phiên bản 1.0 · Nhân, Vy
 
 Tài liệu liên quan: [user story](user-stories.md) · [bảng truy vết](traceability.md) · [sơ đồ](diagrams/README.md) · [kế hoạch phỏng vấn](interview-plan.md) · [spec kỹ thuật](../../SME_Knowledge_Copilot_RAG_Specification.md)
 

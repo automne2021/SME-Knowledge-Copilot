@@ -1,6 +1,6 @@
 # Bảng truy vết: nhu cầu → use case → story → test
 
-Phiên bản 1.0 · 29/12/2026 · Mã FR, UC, AT-R lấy từ [spec](../../SME_Knowledge_Copilot_RAG_Specification.md)
+Phiên bản 1.0 · Mã FR, UC, AT-R lấy từ [spec](../../SME_Knowledge_Copilot_RAG_Specification.md)
 
 ## Nhu cầu
 

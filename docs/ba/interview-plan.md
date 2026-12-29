@@ -1,6 +1,6 @@
 # Kế hoạch phỏng vấn và dùng thử
 
-Phiên bản 1.0 · 29/12/2026 · Kiểm tra các giả định A1–A6 trong [PRD](prd.md#giả-định-và-câu-hỏi-mở)
+Phiên bản 1.0 · Kiểm tra các giả định A1–A6 trong [PRD](prd.md#giả-định-và-câu-hỏi-mở)
 
 ## 1. Quyết định cần đưa ra
 
